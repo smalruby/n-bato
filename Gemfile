@@ -85,4 +85,4 @@ gem "csv"
 gem "webauthn", "~> 3.5"
 
 # 毎晩のバックアップを S3 に送る(Backup::Upload)
-gem "aws-sdk-s3", "~> 1.245", require: false
+gem "aws-sdk-s3", "~> 1.246", require: false
