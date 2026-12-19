@@ -1,0 +1,12 @@
+<% if report.unchanged? %>
+  <p>変わりありません</p>
+<% else %>
+  <dl class="nb-fields">
+    <% [ [ "住所", report.address.present? && report.full_address ], [ "移った日", report.address.present? && report.moved_label ],
+         [ "氏名", report.name ], [ "ふりがな", report.name_kana ], [ "氏名が変わった日", report.changed_on && l(report.changed_on) ],
+         [ "メール", report.email ], [ "電話", report.phone ], [ "ひとこと", report.comment ] ].each do |label, value| %>
+      <% next if value.blank? %>
+      <dt class="nb-field-label"><%= label %></dt><dd class="nb-field-value"><%= value %></dd>
+    <% end %>
+  </dl>
+<% end %>

@@ -2,6 +2,8 @@
 <div class="flex items-center justify-between mb-4">
   <h1 class="page-title mb-0">会員・役員</h1>
   <div class="flex gap-2">
+    <% m = SelfReport.received.count %>
+    <%= link_to (m.positive? ? "届け(届いた #{m} 件)" : "届け"), self_reports_path, class: "btn-secondary" %>
     <% n = MemberApplication.received.count %>
     <%= link_to (n.positive? ? "入会申込(届いた #{n} 件)" : "入会申込"), member_applications_path, class: "btn-secondary" %>
     <%= link_to "人を登録", new_person_path, class: "btn" %>

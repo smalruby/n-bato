@@ -530,3 +530,17 @@ textarea.nb-input { height: auto; padding: var(--space-2) var(--space-3); border
 .nb-tip-title { font-weight: 700; }
 .nb-tip-sub { color: var(--ink-muted); font-size: 11px; }
 .nb-tip a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+
+/* 本人の届け(ログインしないページ。見直し第23回)。スマホで押しやすい大きさにする */
+.nb-todoke { max-width: 480px; margin: 0 auto; padding: var(--space-4); display: grid; gap: var(--space-4); }
+.nb-todoke h1 { font-size: var(--text-lg, 18px); margin: 0; }
+.nb-todoke-org, .nb-todoke-note { color: var(--ink-muted); }
+.nb-todoke-btn { display: block; width: 100%; min-height: 44px; text-align: center; box-sizing: border-box; }
+summary.nb-todoke-btn { display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.nb-todoke-form { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+.nb-todoke-form fieldset { display: grid; gap: var(--space-2); border: 1px solid var(--grid-line); padding: var(--space-3); }
+.nb-todoke-field { display: grid; gap: var(--space-1); }
+.nb-todoke .nb-input { border: 1px solid var(--grid-line-strong); min-height: 44px; width: 100%; box-sizing: border-box; }
+.nb-todoke-date { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+.nb-todoke-choice { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
+.nb-mail-body { width: 100%; height: auto; font-family: inherit; }

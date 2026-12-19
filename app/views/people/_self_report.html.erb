@@ -1,0 +1,22 @@
+<% link = person.personal_links.reject(&:revoked?).first %>
+<div class="card md:col-span-2" id="self-report">
+  <h2 class="section-title">本人の届け</h2>
+  <% if person.self_reports.any?(&:received?) %>
+    <p class="nb-flash" role="status">本人から届けがあります。<%= link_to "確かめる →", self_reports_path %></p>
+  <% end %>
+  <% if (on = person.confirmed_on) %><p>登録内容を確かめた日: <span class="nb-num"><%= l on %></span></p><% end %>
+  <% unless Current.user&.auditor? %>
+    <% if link %>
+      <div class="flex gap-2 items-center flex-wrap">
+        <code id="self-report-url" style="flex:1;min-width:240px;overflow-wrap:anywhere"><%= new_self_report_form_url(token: link.token) %></code>
+        <button type="button" class="nb-btn" data-controller="copy" data-copy-target-value="self-report-url" data-action="copy#copy">コピー</button>
+        <%= form_with url: personal_link_revocation_path(link), data: { controller: "confirm-twice", action: "submit->confirm-twice#check" } do %>
+          <button class="nb-btn nb-btn--danger" data-confirm-twice-target="button" data-armed-label="もう一度押すと URL を止めます(元に戻せません)">URL を止める</button>
+        <% end %>
+      </div>
+    <% else %>
+      <%= button_to "本人専用の URL を作る", person_personal_link_path(person), class: "nb-btn" %>
+    <% end %>
+    <p><%= link_to "この URL をメールで送る →", new_personal_link_delivery_path %></p>
+  <% end %>
+</div>

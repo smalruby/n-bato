@@ -3,7 +3,8 @@ module Person::ChangeEvent
   extend ActiveSupport::Concern
 
   # 日の分かり方。日が分からないときは、分かっている範囲の初めの日(月の 1 日・年度の 4/1)を入れ、推測で日を埋めない。
-  PRECISIONS = {"day" => "日まで分かる", "month" => "月まで(日は不明)", "fiscal_year" => "年度まで(日は不明)"}.freeze
+  PRECISIONS = {"day" => "日まで分かる", "month" => "月まで(日は不明)", "fiscal_year" => "年度まで(日は不明)",
+                "unknown" => "分からない(確かめた日で記録)"}.freeze
 
   included do
     belongs_to :person
@@ -36,6 +37,7 @@ module Person::ChangeEvent
     case date_precision
     when "day" then occurred_on.strftime("%Y/%m/%d")
     when "month" then "#{occurred_on.strftime("%Y/%m")}(日は不明)"
+    when "unknown" then "#{occurred_on.strftime("%Y/%m/%d")} に確認(移った日は不明)"
     else "#{FiscalYear.for(occurred_on).year}年度のうち(日は不明)"
     end
   end

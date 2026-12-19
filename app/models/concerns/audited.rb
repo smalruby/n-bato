@@ -5,6 +5,8 @@ module Audited
 
   included do
     class_attribute :audited, default: true
+    # 操作履歴に値を残さない列(鍵など。変更の記録の画面に出るため)
+    class_attribute :audit_secrets, default: []
     after_create { audit_record("create") }
     after_update { audit_record("update") }
     after_destroy { audit_record("destroy") }
@@ -28,17 +30,18 @@ module Audited
   def audit_record(event)
     return unless self.class.audited && !Audit.disabled?
 
+    hidden = AuditChange::IGNORED + audit_secrets
     changeset = case event
-    when "create" then attributes.except(*AuditChange::IGNORED).compact.transform_values { [nil, it] }
-    when "update" then saved_changes.except(*AuditChange::IGNORED)
-    else attributes.except(*AuditChange::IGNORED).compact.transform_values { [it, nil] }
+    when "create" then attributes.except(*hidden).compact.transform_values { [nil, it] }
+    when "update" then saved_changes.except(*hidden)
+    else attributes.except(*hidden).compact.transform_values { [it, nil] }
     end
     return if event == "update" && changeset.empty?
 
     Audit.current_operation.audit_changes.create!(
       auditable_type: self.class.name, auditable_id: id, event:, fiscal_year: audit_fiscal_year,
       changeset: changeset.transform_values { |v| v.map { Audit.dump(it) } },
-      snapshot: (event == "destroy") ? attributes.transform_values { Audit.dump(it) } : nil
+      snapshot: (event == "destroy") ? attributes.except(*audit_secrets).transform_values { Audit.dump(it) } : nil
     )
   end
 end

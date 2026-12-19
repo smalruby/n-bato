@@ -21,6 +21,9 @@ class Person < ApplicationRecord
   end
   has_many :memberships, dependent: :destroy
   has_many :officer_terms, dependent: :restrict_with_error
+  # 本人専用の URL と届け(docs/adr/0039)。出来事を消さないので、ある人は消せない
+  has_many :personal_links, dependent: :restrict_with_error
+  has_many :self_reports, dependent: :restrict_with_error
   has_many :address_changes, -> { order(:moved_on, :id) }, class_name: "Person::AddressChange", dependent: :restrict_with_error
   has_many :name_changes, -> { order(:changed_on, :id) }, class_name: "Person::NameChange", dependent: :restrict_with_error
 
@@ -81,6 +84,9 @@ class Person < ApplicationRecord
 
     all.includes(:name_changes).find { it.name == text || it.name.gsub(/[\s　]+/, "") == text.gsub(/[\s　]+/, "") }
   end
+
+  # 本人の届けで、最後に住所などを確かめた日(認めた届けの届いた日)
+  def confirmed_on = self_reports.select { it.status == "approved" }.map(&:submitted_at).max&.to_date
 
   def member_in?(year, kind: "regular") = memberships.any? { it.fiscal_year == year && it.kind == kind }
 end

@@ -6,7 +6,7 @@ class TodoList
     def done? = status == "done"
     def overdue?(today = Date.current) = !done? && due_on.present? && due_on < today
   end
-  SOURCES = {"request" => "依頼", "duty" => "義務", "procedure" => "手続き", "application" => "入会申込"}.freeze
+  SOURCES = {"request" => "依頼", "duty" => "義務", "procedure" => "手続き", "application" => "入会申込", "self_report" => "届け"}.freeze
   # 件数のまとめ(デザインシステム TodoSummary、見直し第12回)の札。期限ごとと担当ごと。
   DUES = {"over" => "期限を過ぎた", "week" => "7 日以内", "later" => "それより先", "none" => "期限なし"}.freeze
   WHOS = {"human" => "人がやる", "ai" => "AI がやる"}.freeze
@@ -57,6 +57,7 @@ class TodoList
       list << duty_group if @source.nil? || @source == "duty"
       list << procedure_group if @source.nil? || @source == "procedure"
       list << application_group if @source.nil? || @source == "application"
+      list << self_report_group if @source.nil? || @source == "self_report"
       list.compact
     end
   end
@@ -104,6 +105,15 @@ class TodoList
         due_on: nil, path: @h.member_application_path(a), todo: nil, note: "#{a.applied_on.strftime("%Y/%m/%d")} に申込")
     end
     Group.new(key: "application", source: "application", title: "入会申込", note: "認めるかを決める(定款第7条)", due_on: nil, request: nil, items:)
+  end
+
+  # 届いて、まだ認めていない本人の届け。期限は付けない(入会申込と同じ)。
+  def self_report_group
+    items = SelfReport.received.includes(:person).order(:submitted_at).map do |r|
+      Item.new(status: "todo", fiscal_year: FiscalYear.for(r.submitted_at.to_date).year, title: "届けが届いた: #{r.person.name}", kind_label: "画面", assignee: "理事長",
+        due_on: nil, path: @h.self_reports_path(anchor: "report-#{r.id}"), todo: nil, note: r.summary)
+    end
+    Group.new(key: "self_report", source: "self_report", title: "本人の届け", note: "確かめて認める", due_on: nil, request: nil, items:)
   end
 
   def procedure_group

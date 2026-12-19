@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_090000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "code", null: false
     t.string "name", null: false
@@ -572,6 +572,34 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_120000) do
     t.index ["person_id"], name: "index_person_years_on_person_id"
   end
 
+  create_table "personal_link_deliveries", force: :cascade do |t|
+    t.integer "personal_link_id", null: false
+    t.integer "sender_id"
+    t.text "email", null: false
+    t.string "subject", null: false
+    t.datetime "sent_at", null: false
+    t.index ["personal_link_id"], name: "index_personal_link_deliveries_on_personal_link_id"
+    t.index ["sender_id"], name: "index_personal_link_deliveries_on_sender_id"
+  end
+
+  create_table "personal_link_revocations", force: :cascade do |t|
+    t.integer "personal_link_id", null: false
+    t.integer "revoker_id"
+    t.datetime "revoked_at", null: false
+    t.index ["personal_link_id"], name: "index_personal_link_revocations_on_personal_link_id", unique: true
+    t.index ["revoker_id"], name: "index_personal_link_revocations_on_revoker_id"
+  end
+
+  create_table "personal_links", force: :cascade do |t|
+    t.integer "person_id", null: false
+    t.string "token_digest", null: false
+    t.text "token", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["person_id"], name: "index_personal_links_on_person_id"
+    t.index ["token_digest"], name: "index_personal_links_on_token_digest", unique: true
+  end
+
   create_table "procedure_runs", force: :cascade do |t|
     t.string "kind", null: false
     t.integer "period", null: false
@@ -737,6 +765,43 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_120000) do
     t.index ["proposer_id"], name: "index_resolutions_on_proposer_id"
   end
 
+  create_table "self_report_approvals", force: :cascade do |t|
+    t.integer "self_report_id", null: false
+    t.integer "approver_id"
+    t.datetime "approved_at", null: false
+    t.index ["approver_id"], name: "index_self_report_approvals_on_approver_id"
+    t.index ["self_report_id"], name: "index_self_report_approvals_on_self_report_id", unique: true
+  end
+
+  create_table "self_report_rejections", force: :cascade do |t|
+    t.integer "self_report_id", null: false
+    t.integer "rejecter_id"
+    t.text "reason", null: false
+    t.datetime "rejected_at", null: false
+    t.index ["rejecter_id"], name: "index_self_report_rejections_on_rejecter_id"
+    t.index ["self_report_id"], name: "index_self_report_rejections_on_self_report_id", unique: true
+  end
+
+  create_table "self_reports", force: :cascade do |t|
+    t.integer "personal_link_id", null: false
+    t.integer "person_id", null: false
+    t.string "status", default: "received", null: false
+    t.datetime "submitted_at", null: false
+    t.text "postal_code"
+    t.text "address"
+    t.date "moved_on"
+    t.string "moved_precision", default: "", null: false
+    t.string "moved_certainty", default: "", null: false
+    t.text "name"
+    t.text "name_kana"
+    t.date "changed_on"
+    t.text "email"
+    t.text "phone"
+    t.text "comment"
+    t.index ["person_id"], name: "index_self_reports_on_person_id"
+    t.index ["personal_link_id"], name: "index_self_reports_on_personal_link_id"
+  end
+
   create_table "sessions", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "ip_address"
@@ -899,6 +964,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_120000) do
   add_foreign_key "person_name_changes", "people"
   add_foreign_key "person_name_changes", "users", column: "recorded_by_id"
   add_foreign_key "person_years", "people"
+  add_foreign_key "personal_link_deliveries", "personal_links"
+  add_foreign_key "personal_link_deliveries", "users", column: "sender_id"
+  add_foreign_key "personal_link_revocations", "personal_links"
+  add_foreign_key "personal_link_revocations", "users", column: "revoker_id"
+  add_foreign_key "personal_links", "people"
   add_foreign_key "procedure_step_status_changes", "procedure_steps"
   add_foreign_key "procedure_step_status_changes", "users", column: "changed_by_id"
   add_foreign_key "procedure_steps", "procedure_runs"
@@ -925,6 +995,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_120000) do
   add_foreign_key "resolution_items", "resolutions"
   add_foreign_key "resolutions", "people", column: "minutes_author_id"
   add_foreign_key "resolutions", "people", column: "proposer_id"
+  add_foreign_key "self_report_approvals", "self_reports"
+  add_foreign_key "self_report_approvals", "users", column: "approver_id"
+  add_foreign_key "self_report_rejections", "self_reports"
+  add_foreign_key "self_report_rejections", "users", column: "rejecter_id"
+  add_foreign_key "self_reports", "people"
+  add_foreign_key "self_reports", "personal_links"
   add_foreign_key "sessions", "users"
   add_foreign_key "todo_status_changes", "todos"
   add_foreign_key "todo_status_changes", "users", column: "changed_by_id"

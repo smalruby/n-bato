@@ -5,7 +5,7 @@ module ModelVerification
 
   # 食い違いの一覧(文字列)。空なら一致。
   def mismatches
-    voucher_mismatches + member_application_mismatches + registration_filing_mismatches + registration_mismatches + person_history_mismatches +
+    voucher_mismatches + member_application_mismatches + self_report_mismatches + registration_filing_mismatches + registration_mismatches + person_history_mismatches +
       todo_mismatches + incoming_request_mismatches + procedure_step_mismatches + annual_report_mismatches + consent_mismatches
   end
 
@@ -68,6 +68,13 @@ module ModelVerification
         list << "入会申込 ##{a.id}: 認めたときの人・年度・入会日がイベントと違う"
       end
       list
+    end
+  end
+
+  # 本人の届け: 状態(docs/adr/0039)
+  def self_report_mismatches
+    SelfReport.includes(:approval, :rejection).filter_map do |r|
+      "本人の届け ##{r.id}: いまの状態 #{r.status} / イベントから #{r.derived_status}" unless r.status == r.derived_status
     end
   end
 

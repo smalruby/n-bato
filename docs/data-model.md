@@ -57,8 +57,14 @@ n-bato のすべてのモデルの、和名・英名・分類・日時の列を�
 | FilingDestinationSearch | 提出先の調べもの | LE | AI に頼んだ 1 回の調べもの | — | 所在地から窓口を Web で調べる(docs/adr/0028)。いまの状態は status | requested_at | 済 |
 | OrganizationYear | 法人の年度ごとの記録 | R | 1 年度の法人の情報(世代) | 年度が同じ | 名称・所在地などの年度ごとの値 | — | 待 |
 | Passkey | パスキー | R | 1 つの端末の鍵 | 認証器の ID | ログインの手段 | last_used_at(使ったことの記録。ログインのたびに増えるので履歴は残さない) | 待 |
+| PersonalLink | 本人専用の URL | R | 1 人の 1 つの URL | 鍵の要約が同じ | ログインなしで届けるための URL。止めていないものは 1 人 1 つ(docs/adr/0039) | — | 済 |
+| PersonalLink::Revocation | URL の停止 | E | 1 つの URL の停止 | URL が同じ(1 つに 1 つ) | 漏れたとき・要らなくなったとき | revoked_at | 済 |
+| PersonalLink::Delivery | URL の送付 | E | 1 通のメール | — | メールで送った記録(あて先・件名。本文は残さない) | sent_at | 済 |
+| SelfReport | 本人の届け | LE | 1 回の届けから決めるまで | — | 住所・氏名・連絡先の変更、または変わりありません。いまの状態は認めた・認めないのイベントから決まる(docs/adr/0039) | submitted_at(届いた日時) | 済 |
+| SelfReport::Approval | 届けを認めた | E | 1 つの届けの承認 | 届けが同じ(1 つに 1 つ) | 住所・氏名の出来事と今年度の連絡先になる | approved_at | 済 |
+| SelfReport::Rejection | 届けを認めなかった | E | 1 つの届けの不承認 | 届けが同じ(1 つに 1 つ) | 理由は必須 | rejected_at | 済 |
 | Person | 人 | R | 1 人 | — | 会員・役員・関係者。氏名・よみ・住所の列は記録の始まりの値(打ち間違いは直してよい)。いまの値・ある日の値は出来事から(docs/adr/0029) | — | 済 |
-| Person::AddressChange | 住所の変更 | E | 1 人の 1 回の転居 | — | 住所が変わった。日の分かり方(日・月・年度)を持つ。代表権のある理事なら登記の事由を作る | moved_on | 済 |
+| Person::AddressChange | 住所の変更 | E | 1 人の 1 回の転居 | — | 住所が変わった。日の分かり方(日・月・年度・分からない)を持つ。代表権のある理事なら登記の事由を作る | moved_on | 済 |
 | Person::NameChange | 氏名の変更 | E | 1 人の 1 回の改姓・改名 | — | 氏名が変わった。変わる前の氏名・旧氏の併記を持つ。代表権のある理事なら登記の事由を作る | changed_on | 済 |
 | Person::ChangeCancellation | 住所・氏名の出来事の取消 | E | 1 つの出来事の取消 | 出来事が同じ(1 つに 1 つ) | 打ち間違いのとき。いちばん新しい出来事だけ。理由は必須 | cancelled_at | 済 |
 | PersonYear | 人の年度ごとの記録 | R | 1 人の 1 年度のメール・電話・メモ(世代) | 人と年度が同じ | 年度ごとの連絡先。氏名・住所は持たない(docs/adr/0029) | — | 済 |
@@ -106,6 +112,8 @@ n-bato のすべてのモデルの、和名・英名・分類・日時の列を�
 | AI に送る | IncomingRequestMessage::Delivery.deliver! | AI を呼ぶのは Requests::Organizer。返事が来てから記録する |
 | この案で決める | IncomingRequestMessage::Adoption.adopt! | 元に戻せる |
 | 入会申込 | MemberApplication | |
+| 本人専用の URL | PersonalLink | 止める・送るは PersonalLink::Revocation・Delivery |
+| 届け | SelfReport | 本人が届けたもの。認めるまで記録は変わらない |
 | 設定 › 提出先 | FilingDestination | 年度に依存しない。書類の宛先・手続きの説明の {所轄庁} は確認済みの所轄庁から |
 | この内容で確認済みにする | FilingDestination::Confirmation.confirm! | 中身を直すと確認済みでなくなる |
 | AI に調べてもらう | FilingDestinationSearch.request! | 送るのは所在地と法人の種類だけ。見つけたものは「AI の案」 |
@@ -163,6 +171,12 @@ erDiagram
   Person ||--o{ OfficerTerm : "役員の任期"
   Membership ||--o| "Membership::FeePayment" : "会費を納めた"
   OfficerTerm ||--o| "OfficerTerm::Resignation" : "退任した"
+  Person ||--o{ PersonalLink : "本人専用の URL"
+  PersonalLink ||--o| "PersonalLink::Revocation" : "止める"
+  PersonalLink ||--o{ "PersonalLink::Delivery" : "送る"
+  PersonalLink ||--o{ SelfReport : "届ける"
+  SelfReport ||--o| "SelfReport::Approval" : "認める"
+  SelfReport ||--o| "SelfReport::Rejection" : "認めない"
   MemberApplication ||--o| "MemberApplication::Approval" : "認める"
   MemberApplication ||--o| "MemberApplication::Rejection" : "認めない"
   "MemberApplication::Approval" }o--|| Person : "人の記録"
