@@ -45,8 +45,13 @@ class SelfReport < ApplicationRecord
     attrs = p.slice(:postal_code, :address, :name, :name_kana, :email, :phone, :comment)
     attrs.merge!(moved(p, date_required:)) if attrs[:address].present?
     if attrs[:name].present?
-      attrs[:changed_on] = date_from(p, "changed")&.first
-      raise ArgumentError, "氏名が変わった日を入れてください" if date_required && attrs[:changed_on].nil?
+      # 古いふりがなが新しい氏名に残らないように、合わせて入れてもらう
+      raise ArgumentError, "新しい氏名のふりがなも入れてください" if attrs[:name_kana].blank?
+
+      on, precision = date_from(p, "changed")
+      raise ArgumentError, "氏名が変わった日は、年月日を入れてください" if precision == "month" || (date_required && on.nil?)
+
+      attrs[:changed_on] = on
     end
     attrs
   end

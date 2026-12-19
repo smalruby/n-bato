@@ -68,7 +68,7 @@ class SelfReportTest < ActiveSupport::TestCase
   end
 
   test "いまと同じ内容は、出来事を足さない" do
-    approve(submit(address: "テスト市見本町1", name: "会員　花子", email: "hanako@example.com"))
+    approve(submit(address: "テスト市見本町1", name: "会員　花子", name_kana: "かいいんはなこ", email: "hanako@example.com"))
     assert_empty @person.address_changes.reload
     assert_empty @person.name_changes.reload
   end
@@ -84,8 +84,8 @@ class SelfReportTest < ActiveSupport::TestCase
   test "役員は移った日と氏名の変わった日が要る" do
     officer!
     assert_raises(ArgumentError) { submit(address: "テスト市見本町2") }
-    assert_raises(ArgumentError) { submit(name: "山田　花子") }
-    approve(submit(name: "山田　花子", changed_year: "2026", changed_month: "4", changed_day: "1"))
+    assert_raises(ArgumentError) { submit(name: "山田　花子", name_kana: "やまだはなこ") }
+    approve(submit(name: "山田　花子", name_kana: "やまだはなこ", changed_year: "2026", changed_month: "4", changed_day: "1"))
     assert_equal Date.new(2026, 4, 1), Person.find(@person.id).latest_name_change.changed_on
   end
 
@@ -131,6 +131,24 @@ class SelfReportTest < ActiveSupport::TestCase
       assert_raises(ArgumentError) { PersonalLink::Delivery.deliver!(@link.reload, **args) }
     end
     assert_equal 0, PersonalLink::Delivery.count
+  end
+
+  test "氏名にはふりがなが要り、変わった日は年月日で入れる" do
+    assert_raises(ArgumentError) { submit(name: "山田　花子") }
+    assert_raises(ArgumentError) { submit(name: "山田　花子", name_kana: "やまだはなこ", changed_year: "2026", changed_month: "4") }
+  end
+
+  test "URL の鍵は操作履歴に残さない" do
+    fields = AuditChange.where(auditable_type: "PersonalLink").flat_map(&:fields)
+    assert_includes fields, "person_id"
+    assert_not_includes fields, "token"
+    assert_not_includes fields, "token_digest"
+  end
+
+  test "届けの欄はログで伏せる" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    filtered = filter.filter("report" => {"address" => "テスト市"}, "token" => "x", "annual_report" => {"title" => "a"})
+    assert_equal ["[FILTERED]", "[FILTERED]", "a"], [filtered["report"]["address"], filtered["token"], filtered["annual_report"]["title"]]
   end
 
   test "届けのある人は消せない" do

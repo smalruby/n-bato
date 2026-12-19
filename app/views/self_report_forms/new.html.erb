@@ -35,7 +35,7 @@
       <legend>氏名</legend>
       <%= field.(:name, "新しい氏名", autocomplete: "name") %>
       <%= field.(:name_kana, "ふりがな") %>
-      <p>氏名が変わった日</p>
+      <p>氏名が変わった日(年月日)</p>
       <div class="nb-todoke-date">
         <%= field.(:changed_year, "年", inputmode: "numeric") %><%= field.(:changed_month, "月", inputmode: "numeric") %><%= field.(:changed_day, "日", inputmode: "numeric") %>
       </div>

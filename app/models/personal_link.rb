@@ -3,6 +3,7 @@
 # 鍵(token)は、もう一度送れるように暗号化して持ち、探すときは SHA-256 で引く。
 class PersonalLink < ApplicationRecord
   encrypts :token
+  self.audit_secrets = %w[token token_digest]
 
   belongs_to :person
   has_one :revocation, class_name: "PersonalLink::Revocation", dependent: :restrict_with_error
