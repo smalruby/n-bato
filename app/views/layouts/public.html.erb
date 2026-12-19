@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<%# ログインしない人が開くページ(本人の届け)。メニューも JavaScript も出さない。 %>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <title>登録内容の届け</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <%= csrf_meta_tags %>
+    <%= stylesheet_link_tag :app %>
+  </head>
+  <body class="nb">
+    <main class="nb-todoke">
+      <% if (org = Organization.current) %><p class="nb-todoke-org"><%= org.name %></p><% end %>
+      <% if alert.present? %><p class="nb-flash nb-flash--alert" role="alert"><%= alert %></p><% end %>
+      <%= yield %>
+    </main>
+  </body>
+</html>

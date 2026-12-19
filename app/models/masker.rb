@@ -50,7 +50,7 @@ class Masker
   def self.known_values
     people = Person.includes(:address_changes, :name_changes).to_a
     addresses = people.flat_map { [it.address_at_start, *it.address_changes.map(&:address)] }
-    contacts = (people + PersonYear.all.to_a + MemberApplication.all.to_a).flat_map { |r| [[:email, r.email], [:phone, r.phone]] }
-    (addresses.map { [:address, it] } + MemberApplication.all.map { [:address, it.address] } + contacts).reject { it[1].blank? }.uniq
+    contacts = (people + PersonYear.all.to_a + MemberApplication.all.to_a + SelfReport.all.to_a).flat_map { |r| [[:email, r.email], [:phone, r.phone]] }
+    (addresses.map { [:address, it] } + MemberApplication.all.map { [:address, it.address] } + SelfReport.all.map { [:address, it.address] } + contacts).reject { it[1].blank? }.uniq
   end
 end

@@ -1,0 +1,45 @@
+<% content_for :title, "届け" %>
+<% crumbs [ "会員・役員", people_path ], "届け" %>
+<% received, done = @reports.partition(&:received?) %>
+<div style="display:grid;gap:var(--space-3);max-width:1100px">
+  <div class="flex gap-2 items-center">
+    <h1 class="page-title">届け</h1>
+    <span class="nb-spacer"></span>
+    <%= link_to "届けの依頼を送る", new_personal_link_delivery_path, class: "nb-btn" %>
+  </div>
+  <p>本人が専用の URL から届けたものです。認めるまで記録は変わりません。</p>
+  <% if received.empty? %><p>確かめる届けはありません。</p><% end %>
+  <% received.each do |r| %>
+    <section class="nb-proposal" id="report-<%= r.id %>">
+      <div class="flex gap-2 items-center flex-wrap">
+        <b><%= link_to r.person.name, person_path(r.person, anchor: "self-report") %></b>
+        <span><%= l r.submitted_at.to_date %> に届いた</span>
+      </div>
+      <%= render "self_reports/content", report: r %>
+      <% unless Current.user&.auditor? %>
+        <div class="flex gap-2 items-center flex-wrap">
+          <%= form_with url: self_report_approval_path(r), data: { controller: "confirm-twice", action: "submit->confirm-twice#check" } do %>
+            <button class="nb-btn nb-btn--danger" data-confirm-twice-target="button" data-armed-label="もう一度押すと認めます(元に戻せません)">認める</button>
+          <% end %>
+          <%= form_with url: self_report_rejection_path(r), class: "flex gap-2", data: { controller: "confirm-twice", action: "submit->confirm-twice#check" } do %>
+            <input name="reason" class="nb-input" placeholder="認めない理由(必ず書く)" aria-label="認めない理由" required>
+            <button class="nb-btn nb-btn--danger" data-confirm-twice-target="button" data-armed-label="もう一度押すと認めません(元に戻せません)" style="white-space:nowrap">認めない</button>
+          <% end %>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+  <% if done.any? %>
+    <table class="data-table">
+      <thead><tr><th>届いた日</th><th>人</th><th>中身</th><th>決めたこと</th></tr></thead>
+      <tbody>
+        <% done.each do |r| %>
+          <tr id="report-<%= r.id %>">
+            <td class="nb-num"><%= l r.submitted_at.to_date %></td><td><%= link_to r.person.name, r.person %></td><td><%= r.summary %></td>
+            <td><%= r.status_label %><%= "(#{r.rejection.reason})" if r.rejection %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</div>

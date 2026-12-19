@@ -52,6 +52,7 @@ module Demo
         section("会員と役員") { people! }
         # 総会の議決権は年度の正会員なので、入会を認めた人も決議の前に入れておく
         section("入会申込") { member_applications! }
+        section("本人の届け") { self_reports! }
         section("事業報告書") { annual_reports! }
         section("決議") { resolutions! }
         section("登記") { registrations! }
@@ -297,6 +298,14 @@ module Demo
       election = ProcedureRun.start!(kind: "officer_election", period: @meeting_year)
       established = Resolution.find_by!(body: "general_meeting").established_on
       election.steps.first(3).each { ProcedureStep::StatusChange.change!(it, status: "done", on: established, by: user) }
+    end
+
+    # 本人の届け(#93): 変わりありません(認めた)と、住所の変更(まだ)
+    def self_reports!
+      first, second = Person.ordered.to_a.first(2)
+      report = SelfReport.submit!(PersonalLink.issue!(first), unchanged: true, at: 3.days.ago)
+      SelfReport::Approval.approve!(report, by: user)
+      SelfReport.submit!(PersonalLink.issue!(second), params: {address: "架空市見本町2番地", moved_year: (today - 60).year.to_s, moved_month: (today - 60).month.to_s})
     end
 
     def member_applications!

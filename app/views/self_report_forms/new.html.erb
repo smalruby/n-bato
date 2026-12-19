@@ -1,0 +1,52 @@
+<% report = @report.symbolize_keys %>
+<h1><%= @person.name %> さんの届け</h1>
+<p>住所・氏名・連絡先の登録内容を確かめています。</p>
+
+<%= form_with url: self_report_form_path, method: :post do %>
+  <%= hidden_field_tag :token, params[:token], id: nil %>
+  <button class="nb-btn nb-btn--primary nb-todoke-btn" name="unchanged" value="1">変わりありません</button>
+<% end %>
+
+<details <%= "open" if params[:report].present? %>>
+  <summary class="nb-btn nb-todoke-btn">変わったことを届ける</summary>
+  <%= form_with url: self_report_form_path, method: :post, class: "nb-todoke-form" do %>
+    <%= hidden_field_tag :token, params[:token], id: nil %>
+    <p>変わったところだけ書いてください。</p>
+    <% field = ->(name, label, type = "text", **options) { tag.label(safe_join([label, tag.input(type: type, name: "report[#{name}]", value: report[name], class: "nb-input", **options)]), class: "nb-todoke-field") } %>
+    <fieldset>
+      <legend>住所</legend>
+      <%= field.(:postal_code, "郵便番号", inputmode: "numeric", autocomplete: "postal-code") %>
+      <%= field.(:address, "新しい住所", autocomplete: "street-address") %>
+      <p>移った日(分かるところまで)</p>
+      <div class="nb-todoke-date">
+        <%= field.(:moved_year, "年", inputmode: "numeric") %><%= field.(:moved_month, "月", inputmode: "numeric") %><%= field.(:moved_day, "日", inputmode: "numeric") %>
+      </div>
+      <% if SelfReport.date_required?(@person) %>
+        <p class="nb-todoke-note">年と月は必ず入れてください。</p>
+      <% else %>
+        <p class="nb-todoke-note">分からなければ空のままでかまいません。</p>
+      <% end %>
+      <p>移った日は、どうやって分かりますか</p>
+      <% SelfReport::CERTAINTIES.each do |key, label| %>
+        <label class="nb-todoke-choice"><%= radio_button_tag "report[moved_certainty]", key, (report[:moved_certainty] || "memory") == key %> <%= label %></label>
+      <% end %>
+    </fieldset>
+    <fieldset>
+      <legend>氏名</legend>
+      <%= field.(:name, "新しい氏名", autocomplete: "name") %>
+      <%= field.(:name_kana, "ふりがな") %>
+      <p>氏名が変わった日</p>
+      <div class="nb-todoke-date">
+        <%= field.(:changed_year, "年", inputmode: "numeric") %><%= field.(:changed_month, "月", inputmode: "numeric") %><%= field.(:changed_day, "日", inputmode: "numeric") %>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>連絡先</legend>
+      <%= field.(:email, "新しいメールアドレス", "email", autocomplete: "email") %>
+      <%= field.(:phone, "新しい電話番号", "tel", autocomplete: "tel") %>
+    </fieldset>
+    <label class="nb-todoke-field">ひとこと<textarea name="report[comment]" class="nb-input" rows="3"><%= report[:comment] %></textarea></label>
+    <button class="nb-btn nb-btn--primary nb-todoke-btn">送る</button>
+  <% end %>
+</details>
+<p class="nb-todoke-note">このページはあなた専用です。ほかの人に渡さないでください。送った内容は、事務の人が確かめてから記録します。</p>

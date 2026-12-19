@@ -80,6 +80,16 @@ Rails.application.routes.draw do
     resource :withdrawal, only: :create, module: :registration_filings
     resources :corrections, only: :create, module: :registration_filings
   end
+  # 本人の届け(デザインシステム「本人の届け」、docs/adr/0039)。/todoke はログインなし。認める・認めない・止めるは「作る」
+  resource :self_report_form, path: "todoke", only: %i[new create show]
+  resources :self_reports, only: %i[index] do
+    resource :approval, only: :create, module: :self_reports
+    resource :rejection, only: :create, module: :self_reports
+  end
+  resources :personal_links, only: [] do
+    resource :revocation, only: :create, module: :personal_links
+  end
+  resources :personal_link_deliveries, only: %i[new create]
   # 入会申込(デザインシステム「入会申込」)
   resources :member_applications, only: %i[index show] do
     resource :approval, only: :create, module: :member_applications
@@ -87,6 +97,7 @@ Rails.application.routes.draw do
   end
   resources :people do
     post :apply_to_years, on: :member
+    resource :personal_link, only: :create
     resources :memberships, only: %i[create destroy]
     resources :officer_terms, only: %i[create destroy]
     # 住所が変わった・氏名が変わった(出来事を足す)と、その取消(docs/adr/0029)
