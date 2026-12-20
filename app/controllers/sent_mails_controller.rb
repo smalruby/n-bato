@@ -16,7 +16,7 @@ class SentMailsController < ApplicationController
   def create
     mail = params.fetch(:mail, {})
     draft = draft(mail)
-    people = Person.where(id: Array(mail[:person_ids])).ordered.to_a
+    people = Person.where(id: Array(mail[:person_ids])).ordered.to_a.select { draft.allowed?(it) }
     back = new_sent_mail_path(purpose: draft.purpose, resolution_id: draft.resolution&.id, member_application_id: draft.application&.id)
     return redirect_to(back, alert: "送る人を選んでください") if people.empty?
 

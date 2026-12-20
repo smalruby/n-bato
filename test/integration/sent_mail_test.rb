@@ -118,6 +118,19 @@ class SentMailPagesTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "もとになる申込・決議の無い用件は、そのほかになる。入会のお知らせは本人にだけ送る" do
+    %w[consent welcome].each do |purpose|
+      get new_sent_mail_path(purpose:)
+      assert_response :success
+      assert_select "input[name='mail[purpose]'][value=free]"
+    end
+    application = MemberApplication.create!(applied_on: Date.current, name: "会員　太郎")
+    application.update!(status: "approved", person: Person.create!(name: "会員　太郎", email: "taro@example.com"), joined_on: Date.current)
+    send_mail(purpose: "welcome", member_application_id: application.id)
+    assert_match "送る人を選んでください", flash[:alert]
+    assert_equal 0, SentMail.count
+  end
+
   test "監査の役割は見るだけ" do
     users(:one).update!(roles: %w[clerk auditor], role: "auditor")
     get new_sent_mail_path

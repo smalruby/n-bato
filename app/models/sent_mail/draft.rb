@@ -3,9 +3,10 @@ class SentMail::Draft
   attr_reader :purpose, :resolution, :application
 
   def initialize(purpose:, resolution: nil, application: nil, person_ids: [])
-    @purpose = SentMail::PURPOSES.key?(purpose) ? purpose : "free"
     @resolution = resolution
     @application = application
+    # もとになる申込・決議の無い用件は、そのほかの連絡にする
+    @purpose = purposes.key?(purpose) ? purpose : "free"
     @person_ids = Array(person_ids).map(&:to_i)
   end
 
@@ -14,12 +15,15 @@ class SentMail::Draft
     SentMail::PURPOSES.reject { |key, _| (key == "welcome" && !application) || (key == "consent" && !resolution) }
   end
 
+  # 送ってよい相手か。入会のお知らせは、本文にその人の入会日が入るので、申込の本人だけ
+  def allowed?(person) = purpose != "welcome" || person.id == application.person_id
+
   # 相手の候補: 今年度の会員と在任の役員に、決まっている相手を足す
   def people
     @people ||= begin
       year = FiscalYear.current.year
       all = Person.includes(:memberships, :officer_terms, :person_years, :address_changes, :name_changes, :self_reports, :sent_mails).to_a
-      all.select { |p| selected.include?(p.id) || p.memberships.any? { it.fiscal_year == year } || p.officer_terms.any? { it.serving_on?(Date.current) } }
+      all.select { allowed?(it) }.select { |p| selected.include?(p.id) || p.memberships.any? { it.fiscal_year == year } || p.officer_terms.any? { it.serving_on?(Date.current) } }
         .sort_by { [it.name_kana.to_s, it.name] }
     end
   end
