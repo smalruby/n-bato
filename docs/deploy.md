@@ -24,7 +24,7 @@
 
 | 置き場所 | 名前 | 中身 |
 |---|---|---|
-| Environment `production`(Deployment branches: main だけ。承認者なし) | Secrets `RAILS_MASTER_KEY` `ANTHROPIC_API_KEY` `SMTP_USERNAME` `SMTP_PASSWORD` `NBATO_MAIL_FROM` `NBATO_BACKUP_BUCKET` `NBATO_BACKUP_AWS_ACCESS_KEY_ID` `NBATO_BACKUP_AWS_SECRET_ACCESS_KEY` | Mac の秘密の置き場所と同じ値(原本は Mac) |
+| Environment `production`(Deployment branches: main だけ。承認者なし) | Secrets `RAILS_MASTER_KEY` `ANTHROPIC_API_KEY` `SMTP_USERNAME` `SMTP_PASSWORD` `NBATO_MAIL_FROM` `NBATO_BACKUP_BUCKET` `NBATO_BACKUP_AWS_ACCESS_KEY_ID` `NBATO_BACKUP_AWS_SECRET_ACCESS_KEY` `SLACK_BOT_TOKEN` `SLACK_OFFICERS_CHANNEL_ID` | Mac の秘密の置き場所と同じ値(原本は Mac) |
 | 〃 | Secret `NBATO_SSH_PRIVATE_KEY` | **Actions だけの** SSH の秘密鍵(Mac の `n-bato-deploy` とは別) |
 | 〃 | Variable `NBATO_SSH_KNOWN_HOSTS` | サーバーのホスト鍵の行(公開してよいもの) |
 | Environment `production-infra`(main だけ。**承認者: 理事長**) | Secret `AWS_CDK_DEPLOY_ROLE_ARN` | CDK の出力 `CdkDeployRoleArn` |
@@ -105,7 +105,8 @@ sub の頭が `repo:smalruby@5109157/n-bato@1470020651` なのは、このリポ
    export GH_TOKEN=$(cat ~/.private/n-bato-dev.pat) R=smalruby/n-bato
    # アプリの秘密: bin/kamal-secret が Mac の置き場所から読む(対応表は 1 か所だけ)
    for name in RAILS_MASTER_KEY ANTHROPIC_API_KEY SMTP_USERNAME SMTP_PASSWORD NBATO_MAIL_FROM \
-               NBATO_BACKUP_BUCKET NBATO_BACKUP_AWS_ACCESS_KEY_ID NBATO_BACKUP_AWS_SECRET_ACCESS_KEY; do
+               NBATO_BACKUP_BUCKET NBATO_BACKUP_AWS_ACCESS_KEY_ID NBATO_BACKUP_AWS_SECRET_ACCESS_KEY \
+               SLACK_BOT_TOKEN SLACK_OFFICERS_CHANNEL_ID; do
      bin/kamal-secret "$name" | gh secret set "$name" --env production --repo "$R"
    done
    # SSH は Actions だけの鍵(bin/kamal-secret の NBATO_SSH_PRIVATE_KEY は Mac の鍵なので使わない)

@@ -67,6 +67,17 @@ class KamalSecretTest < ActiveSupport::TestCase
     end
   end
 
+  test "Slack の鍵とチャンネルは slack.env から読む" do
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "slack.env"), "SLACK_BOT_TOKEN=fake-bot\nSLACK_OFFICERS_CHANNEL_ID=FAKE0001\n")
+      {"SLACK_BOT_TOKEN" => "fake-bot", "SLACK_OFFICERS_CHANNEL_ID" => "FAKE0001"}.each do |name, value|
+        out, err, ok = run_secret(name, "NBATO_SECRETS_DIR" => dir)
+        assert ok, err
+        assert_equal value, out
+      end
+    end
+  end
+
   test "知らない名前は失敗する" do
     _, err, ok = run_secret("SOMETHING_ELSE")
     assert_not ok
@@ -78,7 +89,7 @@ class KamalSecretTest < ActiveSupport::TestCase
   # 手元の環境変数(本物の NBATO_SECRETS_DIR など)を持ち込まない
   def run_secret(name, env = {})
     clean = %w[NBATO_SECRETS_DIR RAILS_MASTER_KEY ANTHROPIC_API_KEY SMTP_USERNAME SMTP_PASSWORD NBATO_MAIL_FROM
-      KAMAL_REGISTRY_USERNAME KAMAL_REGISTRY_PASSWORD].to_h { [it, nil] }
+      SLACK_BOT_TOKEN SLACK_OFFICERS_CHANNEL_ID KAMAL_REGISTRY_USERNAME KAMAL_REGISTRY_PASSWORD].to_h { [it, nil] }
     out, err, status = Open3.capture3(clean.merge(env), SCRIPT, name)
     [out, err, status.success?]
   end
