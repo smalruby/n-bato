@@ -25,6 +25,19 @@ class SlackNoticeTest < ActiveSupport::TestCase
     assert_equal n, @sent.size
   end
 
+  test "自由に書いた文の個人情報は、送る前に伏せる。役員の名前と住所でない文は残す" do
+    Person.create!(name: "会員　花子", name_kana: "かいいん　はなこ", address: "テスト市1-2-3", email: "hanako@example.com")
+    officer = Person.create!(name: "山田　太郎")
+    officer.officer_terms.create!(role: "chair", starts_on: Date.current - 30, ends_on: Date.current + 300)
+    SlackNotice.post!("k1", "会員花子に連絡。会員に確認。かいいん はなこ、hanako@example.com、000-0000-0001、〒000-0000、テスト市4-5-6")
+    SlackNotice.post!("k2", "佐藤さんと鈴木様へ。皆様に同様のお願い。山田太郎が松江市に2025年度の報告書を出す")
+    first, second = @sent
+    assert_no_match(/花子|はなこ|example|000-|テスト市/, first)
+    assert_includes first, "【伏せた名前】"
+    assert_includes second, "【伏せた名前】さんと【伏せた名前】様へ。皆様に同様のお願い。山田太郎が松江市に2025年度の報告書を出す"
+    assert_equal first, SlackPost.find_by!(key: "k1").text
+  end
+
   test "締めた年度の変更は理由つきで送り、会員の記録は値を出さない" do
     SlackNotice::Activity.new.run!   # 続きの位置を決める
     Audit.operation(user: nil, scope: "t") do
