@@ -2,7 +2,7 @@ require "net/http"
 
 # Slack への知らせ(見直し第10回)。n-bato から Slack へ送るだけ。Slack から記録は変えない。
 # 送り先は、役員だけが入る非公開チャンネル(SLACK_CHANNEL_ID か SLACK_OFFICERS_CHANNEL_ID)。鍵(SLACK_BOT_TOKEN)が無ければ何もしない。
-# 組み込む前に人と一緒に確かめる(2026-11-22)。確かめ終わるまで、Docker には鍵を渡さない(script/slack_check.rb で確かめる)。
+# 鍵とチャンネルは人と一緒に確かめてから本番に渡した(2026-12-21。確かめは script/slack_check.rb)。手元の Docker には渡さない。
 # 個人情報(住所・電話・メール・名簿・回答の中身・会員の名前)は流さない。出口の post! で必ず伏せる(Scrubber)。
 module SlackNotice
   def self.channel_id = ENV["SLACK_CHANNEL_ID"].presence || ENV["SLACK_OFFICERS_CHANNEL_ID"].presence

@@ -104,6 +104,8 @@ jobs:
           NBATO_BACKUP_BUCKET: ${{ secrets.NBATO_BACKUP_BUCKET }}
           NBATO_BACKUP_AWS_ACCESS_KEY_ID: ${{ secrets.NBATO_BACKUP_AWS_ACCESS_KEY_ID }}
           NBATO_BACKUP_AWS_SECRET_ACCESS_KEY: ${{ secrets.NBATO_BACKUP_AWS_SECRET_ACCESS_KEY }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_OFFICERS_CHANNEL_ID: ${{ secrets.SLACK_OFFICERS_CHANNEL_ID }}
           # Actions だけの鍵(Mac の n-bato-deploy とは別。サーバーから外せば Actions だけ入れなくなる)
           NBATO_SSH_PRIVATE_KEY: ${{ secrets.NBATO_SSH_PRIVATE_KEY }}
           # ghcr.io: このジョブの GITHUB_TOKEN(ジョブが終われば使えなくなる)
@@ -115,7 +117,7 @@ jobs:
           missing=0
           for name in RAILS_MASTER_KEY ANTHROPIC_API_KEY SMTP_USERNAME SMTP_PASSWORD NBATO_MAIL_FROM \
                       NBATO_BACKUP_BUCKET NBATO_BACKUP_AWS_ACCESS_KEY_ID NBATO_BACKUP_AWS_SECRET_ACCESS_KEY \
-                      NBATO_SSH_PRIVATE_KEY KAMAL_REGISTRY_PASSWORD; do
+                      SLACK_BOT_TOKEN SLACK_OFFICERS_CHANNEL_ID NBATO_SSH_PRIVATE_KEY KAMAL_REGISTRY_PASSWORD; do
             if [ -z "${!name:-}" ]; then
               echo "::error::Environment production の Secrets に ${name} がありません(docs/deploy.md)"
               missing=1

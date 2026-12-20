@@ -48,13 +48,15 @@ env:
     - NBATO_BACKUP_BUCKET
     - NBATO_BACKUP_AWS_ACCESS_KEY_ID
     - NBATO_BACKUP_AWS_SECRET_ACCESS_KEY
+    # Slack への知らせ(役員だけの非公開チャンネル。docs/adr/0020)
+    - SLACK_BOT_TOKEN
+    - SLACK_OFFICERS_CHANNEL_ID
   clear:
     SOLID_QUEUE_IN_PUMA: true
     NBATO_URL: https://n-bato.smalruby.app
     WEBAUTHN_RP_ID: n-bato.smalruby.app
     WEBAUTHN_ORIGIN: https://n-bato.smalruby.app
     SMTP_ADDRESS: email-smtp.ap-northeast-1.amazonaws.com
-    # Slack は、人と一緒に動くか確かめるまで渡さない
 
 aliases:
   console: app exec --interactive --reuse "bin/rails console"
