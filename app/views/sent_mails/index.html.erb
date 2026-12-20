@@ -1,0 +1,25 @@
+<% content_for :title, "送ったメール" %>
+<div style="display:grid;gap:var(--space-3);max-width:1100px">
+  <div class="flex gap-2 items-center">
+    <h1 class="page-title">送ったメール</h1>
+    <span class="nb-spacer"></span>
+    <%= link_to "添付する書類", mail_assets_path, class: "nb-btn" %>
+    <%= link_to "新しいメール", new_sent_mail_path, class: "nb-btn nb-btn--primary" unless Current.user&.auditor? %>
+  </div>
+  <% if @mails.empty? %>
+    <p>送ったメールはまだありません。</p>
+  <% else %>
+    <table class="data-table">
+      <thead><tr><th>日時</th><th>宛先</th><th>用件</th><th>件名</th><th>添付</th><th>送った人</th></tr></thead>
+      <tbody>
+        <% @mails.each do |m| %>
+          <tr>
+            <td class="nb-num"><%= l m.sent_at, format: "%Y/%m/%d %H:%M" %></td><td><%= link_to m.person.name, m.person %></td>
+            <td><%= m.purpose_label %></td><td><%= link_to m.subject, sent_mail_path(m), class: "underline" %></td>
+            <td class="nb-num"><%= m.files.size.positive? ? m.files.size : "—" %></td><td><%= m.sender&.name %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</div>

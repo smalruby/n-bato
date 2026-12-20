@@ -24,7 +24,8 @@ ja:
       member_application: 入会申込
       personal_link: 本人専用の URL
       personal_link/revocation: 本人専用の URL の停止
-      personal_link/delivery: 本人専用の URL の送付
+      sent_mail: 送ったメール
+      mail_asset: 添付する書類
       self_report: 本人の届け
       self_report/approval: 届けを認めた
       self_report/rejection: 届けを認めなかった

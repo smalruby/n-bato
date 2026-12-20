@@ -1,0 +1,21 @@
+<% content_for :title, "送ったメール" %>
+<% crumbs [ "送ったメール", sent_mails_path ], @mail.subject %>
+<div style="display:grid;gap:var(--space-3);max-width:900px">
+  <h1 class="page-title"><%= @mail.subject %></h1>
+  <dl class="nb-fields">
+    <dt class="nb-field-label">送った日時</dt><dd class="nb-field-value"><%= l @mail.sent_at, format: "%Y/%m/%d %H:%M" %></dd>
+    <dt class="nb-field-label">宛先</dt><dd class="nb-field-value"><%= link_to @mail.person.name, @mail.person %>(<%= @mail.email %>)</dd>
+    <dt class="nb-field-label">用件</dt><dd class="nb-field-value"><%= @mail.purpose_label %><% if @mail.resolution %>(<%= link_to @mail.resolution.title, @mail.resolution, class: "underline" %>)<% end %></dd>
+    <dt class="nb-field-label">送った人</dt><dd class="nb-field-value"><%= @mail.sender&.name %></dd>
+    <dt class="nb-field-label">添付</dt>
+    <dd class="nb-field-value">
+      <% @mail.files.each do |f| %><%= new_tab_link_to f.filename.to_s, sent_mail_file_path(@mail, f), class: "underline" %> <% end %>
+      <%= "—" unless @mail.files.attached? %>
+    </dd>
+  </dl>
+  <% if @mail.body.present? %>
+    <pre class="nb-mail-text"><%= @mail.body %></pre>
+  <% else %>
+    <p>本文は残していません(この記録ができる前に送ったメールです)。</p>
+  <% end %>
+</div>

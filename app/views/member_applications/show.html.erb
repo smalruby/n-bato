@@ -41,8 +41,12 @@
 
   <% if a.approved? %>
     <p><%= a.fiscal_year %>年度の正会員として認めました(入会日 <%= a.joined_on&.strftime("%Y/%m/%d") %>)。<%= link_to "人の記録を開く →", a.person, class: "underline" if a.person %></p>
-    <div id="mail" class="nb-proposal"><b>入会のお知らせメールの下書き</b>(コピーして、理事長のメールで送ってください。n-bato からは送りません)
-      <textarea class="nb-input" rows="18" style="width:100%;height:auto;font-family:inherit" readonly><%= a.welcome_mail %></textarea></div>
+    <p id="mail">
+      <% if (sent = SentMail.where(person: a.person, purpose: "welcome").ordered.first) %>
+        入会のお知らせは <%= link_to "#{l sent.sent_at.to_date} に送りました", sent_mail_path(sent), class: "underline" %>。
+      <% end %>
+      <%= link_to "入会のお知らせのメールを書く", new_sent_mail_path(purpose: "welcome", member_application_id: a.id), class: "nb-btn" if a.person && !Current.user&.auditor? %>
+    </p>
   <% end %>
   <% if a.rejected? %>
     <p>認めないことにしました。理由: <%= a.reason %></p>

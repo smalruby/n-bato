@@ -1,0 +1,30 @@
+<% content_for :title, "添付する書類" %>
+<% crumbs [ "送ったメール", sent_mails_path ], "添付する書類" %>
+<div style="display:grid;gap:var(--space-3);max-width:900px">
+  <h1 class="page-title">添付する書類</h1>
+  <p>メールに添付できるのは、ここに登録した書類と、n-bato が作る書類だけです。PDF か画像(JPEG・PNG。PDF にして登録します)を 5MB まで。</p>
+  <% unless Current.user&.auditor? %>
+    <%= form_with url: mail_assets_path, multipart: true, class: "flex gap-2 items-center flex-wrap" do %>
+      <label>名前 <input name="name" class="nb-input" placeholder="空ならファイルの名前"></label>
+      <label>ファイル <input type="file" name="file" accept=".pdf,image/jpeg,image/png" required></label>
+      <button class="nb-btn">書類を登録する</button>
+    <% end %>
+  <% end %>
+  <table class="data-table">
+    <thead><tr><th>名前</th><th>登録した日</th><th>登録した人</th><th></th></tr></thead>
+    <tbody>
+      <% @assets.each do |a| %>
+        <tr>
+          <td><%= new_tab_link_to a.filename, mail_asset_file_path(a), class: "underline" %></td>
+          <td class="nb-num"><%= l a.created_at.to_date %></td><td><%= a.registrant&.name %></td>
+          <td>
+            <% unless Current.user&.auditor? %>
+              <%= button_to "消す", mail_asset_path(a), method: :delete, class: "nb-btn nb-btn--danger", form: { data: { controller: "confirm-twice", action: "submit->confirm-twice#check" } },
+                    data: { confirm_twice_target: "button", armed_label: "もう一度押すと消します(元に戻せません)" } %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

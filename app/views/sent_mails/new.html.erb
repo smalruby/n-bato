@@ -1,0 +1,48 @@
+<% content_for :title, "新しいメール" %>
+<% crumbs [ "送ったメール", sent_mails_path ], "新しいメール" %>
+<% d = @draft %>
+<div style="display:grid;gap:var(--space-3);max-width:900px">
+  <h1 class="page-title">新しいメール</h1>
+  <nav class="flex gap-2 flex-wrap items-center" aria-label="用件">
+    <span>用件:</span>
+    <% d.purposes.each do |key, label| %>
+      <%= link_to label, new_sent_mail_path(purpose: key, resolution_id: d.resolution&.id, member_application_id: d.application&.id),
+            class: "nb-btn#{" nb-btn--primary" if key == d.purpose}", "aria-current": (key == d.purpose ? "true" : nil) %>
+    <% end %>
+  </nav>
+  <%= form_with url: sent_mails_path, class: "nb-mail-form", data: { controller: "confirm-twice", action: "submit->confirm-twice#check" } do %>
+    <%= hidden_field_tag "mail[purpose]", d.purpose, id: nil %>
+    <%= hidden_field_tag "mail[resolution_id]", d.resolution&.id, id: nil %>
+    <%= hidden_field_tag "mail[member_application_id]", d.application&.id, id: nil %>
+    <table class="data-table">
+      <thead><tr><th>送る</th><th>人</th><th>メール</th><th>最後に送った日</th><% if d.purpose == "self_report" %><th>最後に届いた日</th><% end %></tr></thead>
+      <tbody>
+        <% d.people.each do |p| %>
+          <tr>
+            <td><%= check_box_tag "mail[person_ids][]", p.id, d.selected.include?(p.id) && p.email.present?, id: "person-#{p.id}", disabled: p.email.blank? %></td>
+            <td><label for="person-<%= p.id %>"><%= p.name %></label></td>
+            <td><%= p.email.presence || "(メールアドレスが無いので送れません)" %></td>
+            <td class="nb-num"><%= (at = p.sent_mails.select { it.purpose == d.purpose }.map(&:sent_at).max) ? l(at.to_date) : "—" %></td>
+            <% if d.purpose == "self_report" %><td class="nb-num"><%= (at = p.self_reports.map(&:submitted_at).max) ? l(at.to_date) : "—" %></td><% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    <p>1 人に 1 通ずつ送ります(ほかの人の宛先は見えません)。返事の宛先: <%= Current.user.email_address %></p>
+    <label class="nb-todoke-field">件名<input name="mail[subject]" class="nb-input" value="<%= d.subject %>" required></label>
+    <label class="nb-todoke-field">本文({氏名}<%= " と {URL}" if d.purpose == "self_report" %> は、送るときに置き換わります)<textarea name="mail[body]" class="nb-input nb-mail-body" rows="16" required><%= d.body %></textarea></label>
+    <fieldset>
+      <legend>添付</legend>
+      <% if d.purpose == "consent" && d.resolution %>
+        <p>自動で付く: <%= new_tab_link_to "提案書.pdf", document_resolution_path(d.resolution, "proposal", format: :pdf), class: "underline" %></p>
+      <% end %>
+      <% @assets.each do |a| %>
+        <label class="flex gap-2 items-center"><%= check_box_tag "mail[asset_ids][]", a.id, false, id: "asset-#{a.id}" %> <%= a.filename %> <%= new_tab_link_to "開く", mail_asset_file_path(a), class: "underline" %></label>
+      <% end %>
+      <p><%= link_to "添付する書類を登録する", mail_assets_path, class: "underline" %></p>
+    </fieldset>
+    <% unless Current.user&.auditor? %>
+      <button class="nb-btn nb-btn--danger" data-confirm-twice-target="button" data-armed-label="もう一度押すとメールを送ります(元に戻せません)">選んだ人に送る</button>
+    <% end %>
+  <% end %>
+</div>

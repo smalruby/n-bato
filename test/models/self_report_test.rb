@@ -2,8 +2,6 @@ require "test_helper"
 
 # 本人の届け(docs/adr/0039)
 class SelfReportTest < ActiveSupport::TestCase
-  include ActionMailer::TestHelper
-
   setup do
     @person = Person.create!(name: "会員　花子", address: "テスト市見本町1", email: "hanako@example.com")
     @link = PersonalLink.issue!(@person)
@@ -106,31 +104,6 @@ class SelfReportTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { approve(report) }
     report.update_column(:status, "received")
     assert_equal 1, ModelVerification.self_report_mismatches.size
-  end
-
-  test "メールを送ると記録が残り、本文の印が置き換わる" do
-    ensure_org = Organization.first || Organization.create!(name: "テスト法人", first_fiscal_year: 2023)
-    body = PersonalLink::Delivery.default_body
-    assert_includes PersonalLink::Delivery.default_subject, ensure_org.name
-    delivery = PersonalLink::Delivery.deliver!(@link, subject: "確認", body:, url: "https://example.com/u", by: @user)
-    mail = ActionMailer::Base.deliveries.last
-    assert_equal ["hanako@example.com"], mail.to
-    assert_includes mail.body.decoded, "会員　花子 様"
-    assert_includes mail.body.decoded, "https://example.com/u"
-    assert_equal "hanako@example.com", delivery.email
-  end
-
-  test "送れないときは、記録しない" do
-    args = {subject: "確認", body: "{URL}", url: "u", by: @user}
-    assert_no_emails do
-      assert_raises(ArgumentError) { PersonalLink::Delivery.deliver!(@link, **args, subject: " ") }
-      assert_raises(ArgumentError) { PersonalLink::Delivery.deliver!(@link, **args, body: "URL なし") }
-      nobody = PersonalLink.issue!(Person.create!(name: "会員　太郎"))
-      assert_raises(ArgumentError) { PersonalLink::Delivery.deliver!(nobody, **args) }
-      PersonalLink::Revocation.revoke!(@link, by: @user)
-      assert_raises(ArgumentError) { PersonalLink::Delivery.deliver!(@link.reload, **args) }
-    end
-    assert_equal 0, PersonalLink::Delivery.count
   end
 
   test "氏名にはふりがなが要り、変わった日は年月日で入れる" do

@@ -31,7 +31,8 @@ class MemberApplicationsTest < ActionDispatch::IntegrationTest
     assert_equal Date.new(2026, 12, 2), person.memberships.first.joined_on
 
     get member_application_path(@app)
-    assert_match "入会のお知らせメールの下書き", response.body
+    assert_match "入会のお知らせのメールを書く", response.body
+    get new_sent_mail_path(purpose: "welcome", member_application_id: @app.id)
     assert_match "2026年12月2日付けで", response.body
     get todos_path
     assert_no_match "入会申込が届いた", response.body

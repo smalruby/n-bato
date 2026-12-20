@@ -31,13 +31,13 @@ class MemberApplication < ApplicationRecord
     end
   end
 
-  # 入会のお知らせメールの下書き(n-bato からは送らない。理事長がコピーして送る)
-  def welcome_mail
+  # 入会のお知らせメールの件名と本文の下書き(「メール」の画面で直して送る)
+  def welcome_subject = "正会員の入会について(#{Organization.current&.name})"
+
+  def welcome_body
     org = Organization.current
     <<~MAIL
-      件名: 正会員の入会について(#{org&.name})
-
-      #{name} 様
+      {氏名} 様
 
       このたびは、#{org&.name}の正会員にお申し込みいただき、ありがとうございます。
       #{joined_on&.strftime("%Y年%-m月%-d日")}付けで、正会員として入会を認めましたので、お知らせします(定款第7条)。

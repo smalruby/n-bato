@@ -5,5 +5,6 @@
 # See the ActiveSupport::ParameterFilter documentation for supported notations and behaviors.
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
-  /\Areport\./ # 本人の届けの欄(住所・氏名・電話など)
+  /\Areport\./, # 本人の届けの欄(住所・氏名・電話など)
+  /\Amail\./ # メールの宛先・件名・本文
 ]

@@ -38,7 +38,8 @@
           <%= nav_link "証憑・AI 仕訳", vouchers_path, icon: :voucher, also: [ "/journal_proposals" ] %>
           <%= nav_link "仕訳", journal_entries_path, icon: :ledger %>
           <%= nav_link "会計(年度)", fiscal_years_path, icon: :accounting, also: [ "/balance_checks", "/opening_balances", "/siwake_imports" ] %>
-          <%= nav_link "会員・役員", people_path, icon: :people, also: [ "/memberships", "/officer_terms", "/member_applications", "/self_reports", "/personal_link_deliveries" ] %>
+          <%= nav_link "会員・役員", people_path, icon: :people, also: [ "/memberships", "/officer_terms", "/member_applications", "/self_reports" ] %>
+          <%= nav_link "メール", sent_mails_path, icon: :mail, also: [ "/mail_assets" ] %>
           <div class="nb-nav-group">年に一度</div>
           <%= nav_link "手続き", procedures_path, icon: :procedure %>
           <%= nav_link "事業報告・提出", annual_reports_path, icon: :document, also: [ "/filings" ] %>

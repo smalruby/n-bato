@@ -53,6 +53,7 @@ module Demo
         # 総会の議決権は年度の正会員なので、入会を認めた人も決議の前に入れておく
         section("入会申込") { member_applications! }
         section("本人の届け") { self_reports! }
+        section("メール") { sent_mails! }
         section("事業報告書") { annual_reports! }
         section("決議") { resolutions! }
         section("登記") { registrations! }
@@ -306,6 +307,12 @@ module Demo
       report = SelfReport.submit!(PersonalLink.issue!(first), unchanged: true, at: 3.days.ago)
       SelfReport::Approval.approve!(report, by: user)
       SelfReport.submit!(PersonalLink.issue!(second), params: {address: "架空市見本町2番地", moved_year: (today - 60).year.to_s, moved_month: (today - 60).month.to_s})
+    end
+
+    # 会員への連絡(#94): 送った記録を 1 通。架空のデータの環境では外に送らない
+    def sent_mails!
+      person = Person.ordered.to_a.find { it.email.present? }
+      SentMail.deliver!(person, purpose: "free", subject: "活動日のお知らせ", body: "{氏名} 様\n\n次の活動日をお知らせします。\n", by: user, at: 5.days.ago)
     end
 
     def member_applications!
