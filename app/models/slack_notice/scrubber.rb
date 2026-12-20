@@ -32,7 +32,7 @@ class SlackNotice::Scrubber
     PATTERNS.each { |mark, re| out = out.gsub(re, mark) }
     hidden_names.each { out = out.gsub(flexible(it), NAME) }
     out = out.gsub(HONORIFIC) do |found|
-      NOT_NAMES.any? { found.strip.end_with?(it) } ? found : NAME
+      (NOT_NAMES.any? { found.strip.end_with?(it) }) ? found : NAME
     end
     out.gsub(/\u0000(\d+)\u0000/) { kept[$1.to_i] }
   end
@@ -52,8 +52,8 @@ class SlackNotice::Scrubber
     names = records.flat_map { |p| [p.name, p.name_kana, *p.name_changes.flat_map { [it.name, it.name_kana, it.former_name] }] }
     names += (MemberApplication.all.to_a + SelfReport.all.to_a).flat_map { [it.name, it.name_kana] }
     names = names.compact_blank.uniq - allowed_names
-    # 姓だけで書かれることもある(2 文字以上の姓)
-    families = names.filter_map { it.split(/[\s　]+/).then { |parts| parts.first if parts.size > 1 && parts.first.length >= 2 } }
+    # 姓だけで書かれることもある(漢字・カタカナの 2 文字以上の姓。かなの姓はふつうの語に当たるので、敬称があるときだけ)
+    families = names.filter_map { it.split(/[\s　]+/).then { |parts| parts.first if parts.size > 1 && parts.first.match?(/\A[一-龥々ァ-ヶ]{2,}\z/) } }
     (names + families).uniq.reject { it.length < 2 }.sort_by { -it.length }
   end
 end
