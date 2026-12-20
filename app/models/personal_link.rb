@@ -7,7 +7,7 @@ class PersonalLink < ApplicationRecord
 
   belongs_to :person
   has_one :revocation, class_name: "PersonalLink::Revocation", dependent: :restrict_with_error
-  has_many :deliveries, -> { order(:sent_at, :id) }, class_name: "PersonalLink::Delivery", dependent: :restrict_with_error
+  has_many :sent_mails, dependent: :restrict_with_error
   has_many :self_reports, dependent: :restrict_with_error
 
   scope :active, -> { where.not(id: PersonalLink::Revocation.select(:personal_link_id)) }

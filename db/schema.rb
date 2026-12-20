@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_090000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "code", null: false
     t.string "name", null: false
@@ -367,6 +367,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_090000) do
     t.index ["voucher_id"], name: "index_journal_proposals_on_voucher_id"
   end
 
+  create_table "mail_assets", force: :cascade do |t|
+    t.string "name", null: false
+    t.integer "registrant_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["registrant_id"], name: "index_mail_assets_on_registrant_id"
+  end
+
   create_table "member_application_approvals", force: :cascade do |t|
     t.integer "member_application_id", null: false
     t.integer "approver_id"
@@ -570,16 +578,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_090000) do
     t.datetime "updated_at", null: false
     t.index ["person_id", "fiscal_year"], name: "index_person_years_on_person_id_and_fiscal_year", unique: true
     t.index ["person_id"], name: "index_person_years_on_person_id"
-  end
-
-  create_table "personal_link_deliveries", force: :cascade do |t|
-    t.integer "personal_link_id", null: false
-    t.integer "sender_id"
-    t.text "email", null: false
-    t.string "subject", null: false
-    t.datetime "sent_at", null: false
-    t.index ["personal_link_id"], name: "index_personal_link_deliveries_on_personal_link_id"
-    t.index ["sender_id"], name: "index_personal_link_deliveries_on_sender_id"
   end
 
   create_table "personal_link_revocations", force: :cascade do |t|
@@ -802,6 +800,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_090000) do
     t.index ["personal_link_id"], name: "index_self_reports_on_personal_link_id"
   end
 
+  create_table "sent_mails", force: :cascade do |t|
+    t.integer "person_id", null: false
+    t.string "purpose", null: false
+    t.string "email", null: false
+    t.string "subject", null: false
+    t.text "body"
+    t.integer "sender_id"
+    t.integer "personal_link_id"
+    t.integer "resolution_id"
+    t.datetime "sent_at", null: false
+    t.index ["person_id"], name: "index_sent_mails_on_person_id"
+    t.index ["personal_link_id"], name: "index_sent_mails_on_personal_link_id"
+    t.index ["resolution_id"], name: "index_sent_mails_on_resolution_id"
+    t.index ["sender_id"], name: "index_sent_mails_on_sender_id"
+  end
+
   create_table "sessions", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "ip_address"
@@ -943,6 +957,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_090000) do
   add_foreign_key "journal_proposals", "departments", column: "debit_department_id"
   add_foreign_key "journal_proposals", "journal_proposals", column: "reproposed_from_id"
   add_foreign_key "journal_proposals", "vouchers"
+  add_foreign_key "mail_assets", "users", column: "registrant_id"
   add_foreign_key "member_application_approvals", "member_applications"
   add_foreign_key "member_application_approvals", "people"
   add_foreign_key "member_application_approvals", "users", column: "approver_id"
@@ -964,8 +979,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_090000) do
   add_foreign_key "person_name_changes", "people"
   add_foreign_key "person_name_changes", "users", column: "recorded_by_id"
   add_foreign_key "person_years", "people"
-  add_foreign_key "personal_link_deliveries", "personal_links"
-  add_foreign_key "personal_link_deliveries", "users", column: "sender_id"
   add_foreign_key "personal_link_revocations", "personal_links"
   add_foreign_key "personal_link_revocations", "users", column: "revoker_id"
   add_foreign_key "personal_links", "people"
@@ -1001,6 +1014,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_090000) do
   add_foreign_key "self_report_rejections", "users", column: "rejecter_id"
   add_foreign_key "self_reports", "people"
   add_foreign_key "self_reports", "personal_links"
+  add_foreign_key "sent_mails", "people"
+  add_foreign_key "sent_mails", "personal_links"
+  add_foreign_key "sent_mails", "resolutions"
+  add_foreign_key "sent_mails", "users", column: "sender_id"
   add_foreign_key "sessions", "users"
   add_foreign_key "todo_status_changes", "todos"
   add_foreign_key "todo_status_changes", "users", column: "changed_by_id"

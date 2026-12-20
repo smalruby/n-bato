@@ -80,6 +80,9 @@
           <span class="whitespace-nowrap"><span class="nb-cancelled-tag">取消</span><%= c.person.name %> <%= l c.consented_on %>(<%= c.via_label %>)・<%= c.cancellation.cancelled_at.strftime("%Y/%m/%d") %> に取り消した</span>
         <% end %></p>
     <% end %>
+    <% if @resolution.pending_voters.any? && !Current.user&.auditor? %>
+      <p style="margin-top:var(--space-4)"><%= link_to "まだの #{@resolution.pending_voters.size} 人にメールを書く", new_sent_mail_path(purpose: "consent", resolution_id: @resolution.id), class: "nb-btn" %></p>
+    <% end %>
     <% if @voters.empty? %><p class="text-red-700 text-sm mt-2">議決権を持つ人がいません。会員・役員の記録を確認してください。</p><% end %>
   </div>
 <% end %>

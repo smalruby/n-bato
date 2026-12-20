@@ -17,6 +17,6 @@
     <% else %>
       <%= button_to "本人専用の URL を作る", person_personal_link_path(person), class: "nb-btn" %>
     <% end %>
-    <p><%= link_to "この URL をメールで送る →", new_personal_link_delivery_path %></p>
+    <p><%= link_to "この URL をメールで送る →", new_sent_mail_path(purpose: "self_report", person_ids: [ person.id ]) %> ・ <%= link_to "メールを書く →", new_sent_mail_path(person_ids: [ person.id ]) %></p>
   <% end %>
 </div>

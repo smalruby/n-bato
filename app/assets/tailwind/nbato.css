@@ -665,3 +665,8 @@ summary.nb-todoke-btn { display: flex; align-items: center; justify-content: cen
 .nb-todoke-date { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
 .nb-todoke-choice { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
 .nb-mail-body { width: 100%; height: auto; font-family: inherit; }
+
+/* メール(見直し第24・25回) */
+.nb-mail-form { display: grid; gap: var(--space-5); }
+.nb-mail-form fieldset { border: 1px solid var(--grid-line); padding: var(--space-4); }
+.nb-mail-text { white-space: pre-wrap; font-family: var(--font-ui); border: 1px solid var(--grid-line); background: var(--sheet); padding: var(--space-5); margin: 0; }

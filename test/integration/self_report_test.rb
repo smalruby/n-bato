@@ -96,38 +96,6 @@ class SelfReportPagesTest < ActionDispatch::IntegrationTest
     assert_match "もう止めてあります", flash[:alert]
   end
 
-  test "選んだ人にメールを送る。送れない人がいても、ほかは送る" do
-    nobody = Person.create!(name: "会員　太郎")
-    nobody.memberships.create!(fiscal_year: FiscalYear.current.year, kind: "regular")
-    sign_in
-    get new_personal_link_delivery_path
-    assert_match "hanako@example.com", response.body
-    assert_match "メールアドレスが無いので送れません", response.body
-
-    post personal_link_deliveries_path, params: {subject: "確認", body: "{URL}"}
-    assert_match "送る人を選んでください", flash[:alert]
-
-    post personal_link_deliveries_path, params: {person_ids: [@person.id, nobody.id], subject: "確認", body: "{氏名} {URL}"}
-    assert_match "1 人に送りました", flash[:notice]
-    assert_match "メールアドレスがありません", flash[:alert]
-    assert_includes ActionMailer::Base.deliveries.last.body.decoded, "/todoke/new?token=#{@link.token}"
-    get new_personal_link_delivery_path
-    assert_response :success
-  end
-
-  test "メールの送信でエラーになったら、記録せずに知らせる" do
-    sign_in
-    original = PersonalLinkMailer.method(:invitation)
-    PersonalLinkMailer.define_singleton_method(:invitation) { |**| raise IOError }
-    begin
-      post personal_link_deliveries_path, params: {person_ids: [@person.id], subject: "確認", body: "{URL}"}
-    ensure
-      PersonalLinkMailer.define_singleton_method(:invitation, original)
-    end
-    assert_match "送れませんでした", flash[:alert]
-    assert_equal 0, PersonalLink::Delivery.count
-  end
-
   test "監査の役割には URL と送るボタンを出さず、認められない" do
     report = SelfReport.submit!(@link, unchanged: true)
     user = users(:one)
@@ -135,8 +103,8 @@ class SelfReportPagesTest < ActionDispatch::IntegrationTest
     sign_in
     get person_path(@person)
     assert_no_match @link.token, response.body
-    get new_personal_link_delivery_path
-    assert_select "textarea[name=body]", false
+    get new_sent_mail_path(purpose: "self_report")
+    assert_select "button[data-confirm-twice-target]", false
     post self_report_approval_path(report)
     assert report.reload.received?
   end

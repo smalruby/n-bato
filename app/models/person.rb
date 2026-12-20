@@ -22,6 +22,7 @@ class Person < ApplicationRecord
   has_many :memberships, dependent: :destroy
   has_many :officer_terms, dependent: :restrict_with_error
   # 本人専用の URL と届け(docs/adr/0039)。出来事を消さないので、ある人は消せない
+  has_many :sent_mails, dependent: :restrict_with_error
   has_many :personal_links, dependent: :restrict_with_error
   has_many :self_reports, dependent: :restrict_with_error
   has_many :address_changes, -> { order(:moved_on, :id) }, class_name: "Person::AddressChange", dependent: :restrict_with_error

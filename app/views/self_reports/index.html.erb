@@ -5,7 +5,7 @@
   <div class="flex gap-2 items-center">
     <h1 class="page-title">届け</h1>
     <span class="nb-spacer"></span>
-    <%= link_to "届けの依頼を送る", new_personal_link_delivery_path, class: "nb-btn" %>
+    <%= link_to "届けの依頼を送る", new_sent_mail_path(purpose: "self_report"), class: "nb-btn" %>
   </div>
   <p>本人が専用の URL から届けたものです。認めるまで記録は変わりません。</p>
   <% if received.empty? %><p>確かめる届けはありません。</p><% end %>

@@ -14,6 +14,7 @@ class Resolution < ApplicationRecord
   # inverse_of: 画面で同意ごとに理由(Consent#cancel_blocked_reason)を出すとき、決議と議案を読み直さないため
   has_many :consents, -> { active }, class_name: "Consent", inverse_of: :resolution
   has_many :all_consents, class_name: "Consent", dependent: :restrict_with_error
+  has_many :sent_mails, dependent: :restrict_with_error
   accepts_nested_attributes_for :items, allow_destroy: true, reject_if: ->(a) { a["title"].blank? }
 
   validates :body, inclusion: {in: BODIES.keys}
@@ -69,6 +70,9 @@ class Resolution < ApplicationRecord
       BlockedReason.new(title: "この決議は消せません", reason: "書面決議の記録として残すため、同意を記録した決議は消せません(同意の記録は、取り消しても残ります)。",
         what: "同意の記録が #{total} 件あります#{"(取り消した #{cancelled} 件を含む)" if cancelled.positive?}",
         link_label: "同意の記録を見る(#{total} 件)", link_target: "#consents", alternative: EDIT_INSTEAD)
+    elsif (mails = sent_mails.count).positive?
+      BlockedReason.new(title: "この決議は消せません", reason: "送ったメールの記録に結び付いているので、同意のお願いを送った決議は消せません。",
+        what: "送ったメールが #{mails} 通あります", link_label: "送ったメールを見る", link_target: "/sent_mails", alternative: EDIT_INSTEAD)
     elsif (applied = items.count(&:applied?)).positive?
       BlockedReason.new(title: "この決議は消せません", reason: "役員の任期・登記・事業報告の記録に効いているので、記録に反映した議案のある決議は消せません。",
         what: "記録に反映した議案が #{applied} 件あります", link_label: "議案を見る", link_target: "#items", alternative: EDIT_INSTEAD)

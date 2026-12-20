@@ -5,7 +5,7 @@ module SlackNotice
   # - 監事の監査の手順を済みにした、所轄庁への提出を記録した
   class Activity
     PERSONAL = %w[Person PersonYear Membership OfficerTerm Consent Consent::Cancellation User Organization OrganizationYear IncomingRequestMessage IncomingRequestMessage::Delivery MemberApplication
-      PersonalLink PersonalLink::Revocation PersonalLink::Delivery SelfReport SelfReport::Approval SelfReport::Rejection].freeze
+      PersonalLink PersonalLink::Revocation SentMail SelfReport SelfReport::Approval SelfReport::Rejection].freeze
     CURSOR = "cursor:audit"
 
     def run!

@@ -59,7 +59,8 @@ n-bato のすべてのモデルの、和名・英名・分類・日時の列を�
 | Passkey | パスキー | R | 1 つの端末の鍵 | 認証器の ID | ログインの手段 | last_used_at(使ったことの記録。ログインのたびに増えるので履歴は残さない) | 待 |
 | PersonalLink | 本人専用の URL | R | 1 人の 1 つの URL | 鍵の要約が同じ | ログインなしで届けるための URL。止めていないものは 1 人 1 つ(docs/adr/0039) | — | 済 |
 | PersonalLink::Revocation | URL の停止 | E | 1 つの URL の停止 | URL が同じ(1 つに 1 つ) | 漏れたとき・要らなくなったとき | revoked_at | 済 |
-| PersonalLink::Delivery | URL の送付 | E | 1 通のメール | — | メールで送った記録(あて先・件名。本文は残さない) | sent_at | 済 |
+| SentMail | 送ったメール | E | 1 人への 1 通 | — | 会員に送った記録(あて先・件名・本文・添付。docs/adr/0040)。本人専用の URL の送付もこれ | sent_at | 済 |
+| MailAsset | 添付する書類 | R | 1 つの PDF | — | あらかじめ登録してメールに添付する書類 | — | 済 |
 | SelfReport | 本人の届け | LE | 1 回の届けから決めるまで | — | 住所・氏名・連絡先の変更、または変わりありません。いまの状態は認めた・認めないのイベントから決まる(docs/adr/0039) | submitted_at(届いた日時) | 済 |
 | SelfReport::Approval | 届けを認めた | E | 1 つの届けの承認 | 届けが同じ(1 つに 1 つ) | 住所・氏名の出来事と今年度の連絡先になる | approved_at | 済 |
 | SelfReport::Rejection | 届けを認めなかった | E | 1 つの届けの不承認 | 届けが同じ(1 つに 1 つ) | 理由は必須 | rejected_at | 済 |
@@ -112,7 +113,7 @@ n-bato のすべてのモデルの、和名・英名・分類・日時の列を�
 | AI に送る | IncomingRequestMessage::Delivery.deliver! | AI を呼ぶのは Requests::Organizer。返事が来てから記録する |
 | この案で決める | IncomingRequestMessage::Adoption.adopt! | 元に戻せる |
 | 入会申込 | MemberApplication | |
-| 本人専用の URL | PersonalLink | 止める・送るは PersonalLink::Revocation・Delivery |
+| 本人専用の URL | PersonalLink | 止めるは PersonalLink::Revocation、送るは SentMail |
 | 届け | SelfReport | 本人が届けたもの。認めるまで記録は変わらない |
 | 設定 › 提出先 | FilingDestination | 年度に依存しない。書類の宛先・手続きの説明の {所轄庁} は確認済みの所轄庁から |
 | この内容で確認済みにする | FilingDestination::Confirmation.confirm! | 中身を直すと確認済みでなくなる |
@@ -173,7 +174,9 @@ erDiagram
   OfficerTerm ||--o| "OfficerTerm::Resignation" : "退任した"
   Person ||--o{ PersonalLink : "本人専用の URL"
   PersonalLink ||--o| "PersonalLink::Revocation" : "止める"
-  PersonalLink ||--o{ "PersonalLink::Delivery" : "送る"
+  PersonalLink ||--o{ SentMail : "送る"
+  Person ||--o{ SentMail : "受け取る"
+  Resolution ||--o{ SentMail : "同意を依頼する"
   PersonalLink ||--o{ SelfReport : "届ける"
   SelfReport ||--o| "SelfReport::Approval" : "認める"
   SelfReport ||--o| "SelfReport::Rejection" : "認めない"

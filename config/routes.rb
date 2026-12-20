@@ -89,7 +89,13 @@ Rails.application.routes.draw do
   resources :personal_links, only: [] do
     resource :revocation, only: :create, module: :personal_links
   end
-  resources :personal_link_deliveries, only: %i[new create]
+  # 会員への連絡メール(デザインシステム「メール」、docs/adr/0040)
+  resources :sent_mails, only: %i[index show new create] do
+    resources :files, only: :show, module: :sent_mails
+  end
+  resources :mail_assets, only: %i[index create destroy] do
+    resource :file, only: :show, module: :mail_assets
+  end
   # 入会申込(デザインシステム「入会申込」)
   resources :member_applications, only: %i[index show] do
     resource :approval, only: :create, module: :member_applications
