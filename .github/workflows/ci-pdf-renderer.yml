@@ -104,7 +104,7 @@ jobs:
           cat bench/out/summary.md >> "$GITHUB_STEP_SUMMARY"
       - name: 結果を残す(数の表と、架空のデータの PDF)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pdf-bench
           path: |
