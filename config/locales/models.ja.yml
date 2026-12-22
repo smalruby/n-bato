@@ -8,6 +8,11 @@ ja:
       filing_destination: 提出先
       filing_destination/confirmation: 提出先の確認
       filing_destination_search: 提出先の調べもの
+      document: 書類
+      document/sealing: 押印
+      document/delivery: 書類の提出
+      document/delivery_item: 提出に入れた書類
+      document/view: 書類の閲覧
       todo: やること
       todo/status_change: やることの状態の変化
       incoming_request: 依頼
