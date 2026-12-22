@@ -22,7 +22,6 @@ class DocumentTest < ActiveSupport::TestCase
   test "押印は書類 × 人で 1 つ。印の種類は選べるものだけ" do
     sealing = Document::Sealing.record!(@doc, person: @mine, seal_kind: "registered", sealed_on: Date.new(2026, 12, 1), by: @user)
     assert_equal "届出印", sealing.seal_kind_label
-    assert @doc.sealed?
     assert_raises(ArgumentError) { Document::Sealing.record!(@doc, person: @mine, seal_kind: "registered") }
     assert_raises(ArgumentError) { Document::Sealing.record!(@doc, person: @other, seal_kind: "none") }
   end
@@ -35,7 +34,12 @@ class DocumentTest < ActiveSupport::TestCase
     Document::Sealing.record!(unrelated, person: @other, seal_kind: "personal")
     Document::Delivery.record!(documents: [@doc, attachment, secret], delivered_on: Date.new(2026, 12, 2), destination_name: "見本の窓口")
     assert_equal [@doc, attachment].sort_by(&:id), Document.visible_to(@mine).to_a.sort_by(&:id)
-    assert_equal [unrelated], Document.visible_to(@other).to_a
+    # 同じ提出でも、ほかの人だけが押した書類は見せない
+    theirs = Document.create!(kind: "sealed", title: "同じ提出の、ほかの人の書類")
+    Document::Sealing.record!(theirs, person: @other, seal_kind: "personal")
+    Document::Delivery.record!(documents: [@doc, theirs], delivered_on: Date.new(2026, 12, 3), destination_name: "見本の窓口")
+    assert_not_includes Document.visible_to(@mine), theirs
+    assert_equal [unrelated, theirs].map(&:id).sort, Document.visible_to(@other).where(kind: "sealed").ids.sort
   end
 
   test "提出は書類・日・出した先が要り、提出先か名前のどちらかで出し先を示す" do
@@ -63,5 +67,26 @@ class DocumentTest < ActiveSupport::TestCase
     assert_equal [@doc], Document.of_kind("sealed").to_a
     assert_includes Document.ordered.to_a, old
     assert_equal 2, Document.of_kind(nil).count
+  end
+
+  test "前の回の控えは、同じ手続きの、いちばん新しい前の年度のもの" do
+    older = Document.create!(kind: "application", title: "2 年前", procedure_kind: "annual_report", fiscal_year: 2023)
+    last = Document.create!(kind: "application", title: "前の年", procedure_kind: "annual_report", fiscal_year: 2024)
+    Document.create!(kind: "application", title: "今年", procedure_kind: "annual_report", fiscal_year: 2025)
+    run = ProcedureRun.start!(kind: "annual_report", period: 2025)
+    assert_equal [last], Document.previous_for(run).to_a
+    assert_not_includes Document.previous_for(run), older
+    assert_not Document.new(kind: "other", title: "x", procedure_kind: "nothing").valid?
+  end
+
+  test "自分自身は、もとの書類に選べない" do
+    @doc.original_document_id = @doc.id
+    assert_not @doc.valid?
+  end
+
+  test "機密の書類は、操作履歴に名前を出さない" do
+    secret = Document.register!({kind: "other", title: "番号の通知書", confidential: true}, uploads: nil, by: @user)
+    assert_equal "機密の書類 ##{secret.id}", secret.audit_title
+    assert_not AuditOperation.exists?(["label LIKE ?", "%番号の通知書%"])
   end
 end

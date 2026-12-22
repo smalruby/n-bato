@@ -127,5 +127,8 @@ ja:
       resolution_item/application: { applied_on: 反映した日 }
       annual_report/milestone: { kind: 種類, dated_on: 日付, automatic: 決まりで }
       procedure_step/status_change: { status: 状態, completed_on: 済んだ日, note: 理由 }
+      document: { kind: 種類, title: 書類の名前, issuer: 出した所, issued_on: 書類の日付, number: 書類の番号, fiscal_year: 対象の年度, physical_location: 紙の原本のありか, confidential: 機密, purpose: 目的, usage: 何に使ったか, procedure_kind: 年に一度の手続き, original_document_id: もとの書類, original_document: もとの書類 }
+      document/sealing: { sealed_on: 押した日, seal_kind: 印の種類 }
+      document/delivery: { delivered_on: 出した日, destination_name: 出した先, delivery_method: 方法, receipt_number: 受付番号 }
       consent: { consented_on: 同意した日, via: 方法, note: メモ }
       procedure_step: { status: 状態, checks: 確認, note: メモ, completed_on: 済んだ日 }

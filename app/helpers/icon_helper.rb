@@ -9,7 +9,7 @@ module IconHelper
     ledger: "book-open", people: "users", home: "house", info: "info", settings: "settings",
     role_clerk: "pencil", role_auditor: "eye",
     todo: "list-todo", accounting: "calculator", resolution: "gavel", registration: "landmark", accounts: "tags", organization: "building-2", destination: "send", mail: "mail", passkey: "key-round",
-    articles: "scroll-text"
+    articles: "scroll-text", ledger_document: "folder"
   }.freeze
   SIZES = {md: 16, sm: 14}.freeze
 

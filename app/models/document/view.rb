@@ -2,6 +2,9 @@
 class Document::View < ApplicationRecord
   include EventRecord
 
+  # 閲覧そのものが記録なので、操作履歴には重ねて残さない
+  self.audited = false
+
   event_of :viewed_at, entry: :record!
 
   belongs_to :document

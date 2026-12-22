@@ -1,0 +1,79 @@
+<% content_for :title, @document.title %>
+<% crumbs [ "書類", documents_path ], @document.title %>
+<% content_for :side do %><div><h2>操作履歴</h2><%= history_panel %></div><% end %>
+<div class="nb-doc">
+  <h1 class="page-title"><%= @document.title %><% if @document.confidential? %> <span class="nb-tag nb-tag--plain">機密</span><% end %></h1>
+
+  <h2 class="section-title">ファイル</h2>
+  <% if @document.files.empty? %>
+    <p>ファイルはありません。</p>
+  <% elsif @document.confidential? %>
+    <p>機密の書類です。開くと、だれがいつ開いたかが残ります。</p>
+    <% unless Current.user&.auditor? %>
+      <ul class="nb-doc-files"><% @document.files.each_with_index do |f, i| %><li><%= new_tab_link_to "#{i + 1} 枚目を開く", document_file_path(@document, f), class: "underline" %></li><% end %></ul>
+    <% end %>
+  <% else %>
+    <div class="nb-doc-pages">
+      <% @document.files.each_with_index do |f, i| %>
+        <% if f.image? %>
+          <%= link_to image_tag(document_file_path(@document, f), alt: "#{i + 1} 枚目", loading: "lazy"), document_file_path(@document, f), target: "_blank", rel: "noopener", title: "別のタブで開く" %>
+        <% else %>
+          <%= new_tab_link_to f.filename.to_s, document_file_path(@document, f), class: "underline" %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+  <% unless Current.user&.auditor? %>
+    <%= form_with url: document_files_path(@document), multipart: true, class: "flex gap-2 items-center flex-wrap" do %>
+      <label>ファイルを足す <input type="file" name="files[]" multiple required accept=".pdf,image/jpeg,image/png,image/webp"></label>
+      <button class="nb-btn">足す</button>
+    <% end %>
+  <% end %>
+
+  <h2 class="section-title">押印した人</h2>
+  <% if @document.sealings.empty? %><p>押印の記録はありません。</p><% else %>
+    <table class="data-table">
+      <thead><tr><th>人</th><th>印</th><th>押した日</th></tr></thead>
+      <tbody><% @document.sealings.includes(:person).each do |s| %><tr><td><%= link_to s.person.name, s.person %></td><td><%= s.seal_kind_label %></td><td class="nb-num"><%= s.sealed_on ? l(s.sealed_on) : "—" %></td></tr><% end %></tbody>
+    </table>
+  <% end %>
+
+  <h2 class="section-title">提出</h2>
+  <% if @document.deliveries.empty? %><p>出した記録はありません。</p><% end %>
+  <% @document.deliveries.includes(:documents, :filing_destination, :registration_filing).each do |v| %>
+    <dl class="nb-fields">
+      <dt class="nb-field-label">出した日</dt><dd class="nb-field-value"><%= l v.delivered_on %></dd>
+      <dt class="nb-field-label">出した先</dt><dd class="nb-field-value"><%= v.destination_label %><%= "(#{v.delivery_method})" if v.delivery_method.present? %></dd>
+      <dt class="nb-field-label">受付番号</dt><dd class="nb-field-value"><%= v.receipt_number.presence || "—" %></dd>
+      <% if v.registration_filing %><dt class="nb-field-label">登記の申請</dt><dd class="nb-field-value"><%= link_to "受付・補正・完了を見る", v.registration_filing, class: "underline" %></dd><% end %>
+      <dt class="nb-field-label">一緒に出した書類</dt>
+      <dd class="nb-field-value"><%= safe_join((v.documents - [ @document ]).map { link_to(it.title, document_path(it), class: "underline") }, "、").presence || "—" %></dd>
+    </dl>
+  <% end %>
+
+  <% if @document.original_document || @document.following_documents.any? %>
+    <h2 class="section-title">つながる書類</h2>
+    <ul class="nb-doc-files">
+      <% if (o = @document.original_document) %><li>もとの書類: <%= link_to o.title, document_path(o), class: "underline" %></li><% end %>
+      <% @document.following_documents.each do |d| %><li>この書類を受けたもの: <%= link_to d.title, document_path(d), class: "underline" %></li><% end %>
+    </ul>
+  <% end %>
+
+  <h2 class="section-title">書類の中身</h2>
+  <%= form_with url: document_path(@document), method: :patch, data: { controller: "autosave", autosave_scope_value: @undo_scope, action: "change->autosave#save input->autosave#mark keydown->autosave#cancel" } do %>
+    <%= render "fields", document: @document %>
+  <% end %>
+
+  <% if @views.any? %>
+    <h2 class="section-title">見た記録(新しい 20 件)</h2>
+    <table class="data-table">
+      <thead><tr><th>日時</th><th>見た人</th><th>見かた</th></tr></thead>
+      <tbody><% @views.each do |w| %><tr><td class="nb-num"><%= l w.viewed_at, format: "%Y/%m/%d %H:%M" %></td><td><%= w.person&.name || w.viewer&.name %></td><td><%= w.person ? "本人のページ" : "この画面" %></td></tr><% end %></tbody>
+    </table>
+  <% end %>
+
+  <% unless Current.user&.auditor? || @document.sealings.any? || @document.deliveries.any? || @views.any? || @document.following_documents.any? %>
+    <%= button_to "書類を消す", document_path(@document), method: :delete, class: "nb-btn nb-btn--danger", form: { data: { controller: "confirm-twice", action: "submit->confirm-twice#check" } },
+          data: { confirm_twice_target: "button", armed_label: "もう一度押すと消します(元に戻せません)" } %>
+  <% end %>
+</div>

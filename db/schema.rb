@@ -224,11 +224,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
     t.boolean "confidential", default: false, null: false
     t.text "purpose", default: "", null: false
     t.text "usage", default: "", null: false
-    t.integer "registration_filing_id"
+    t.string "procedure_kind"
+    t.integer "original_document_id"
+    t.integer "registrant_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["kind", "fiscal_year"], name: "index_documents_on_kind_and_fiscal_year"
-    t.index ["registration_filing_id"], name: "index_documents_on_registration_filing_id"
+    t.index ["original_document_id"], name: "index_documents_on_original_document_id"
+    t.index ["procedure_kind", "fiscal_year"], name: "index_documents_on_procedure_kind_and_fiscal_year"
+    t.index ["registrant_id"], name: "index_documents_on_registrant_id"
   end
 
   create_table "filing_destination_confirmations", force: :cascade do |t|
@@ -1002,7 +1006,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
   add_foreign_key "document_views", "people"
   add_foreign_key "document_views", "personal_links"
   add_foreign_key "document_views", "users", column: "viewer_id"
-  add_foreign_key "documents", "registration_filings"
+  add_foreign_key "documents", "documents", column: "original_document_id"
+  add_foreign_key "documents", "users", column: "registrant_id"
   add_foreign_key "filing_destination_confirmations", "filing_destinations"
   add_foreign_key "filing_destination_confirmations", "users", column: "confirmed_by_id"
   add_foreign_key "filing_destination_searches", "users", column: "requested_by_id"

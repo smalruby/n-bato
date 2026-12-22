@@ -10,6 +10,9 @@ class PersonalLink < ApplicationRecord
   has_many :sent_mails, dependent: :restrict_with_error
   has_many :self_reports, dependent: :restrict_with_error
 
+  # 押した書類を見る、短い間だけの URL(本人のメールに送る。docs/adr/0041)。止めた URL からのものは使えない
+  generates_token_for(:documents, expires_in: 30.minutes) { revoked? }
+
   scope :active, -> { where.not(id: PersonalLink::Revocation.select(:personal_link_id)) }
 
   def self.digest(token) = Digest::SHA256.hexdigest(token.to_s)
@@ -27,6 +30,11 @@ class PersonalLink < ApplicationRecord
 
   def self.find_active(token)
     token.present? ? active.find_by(token_digest: digest(token)) : nil
+  end
+
+  def self.find_for_documents(token)
+    link = find_by_token_for(:documents, token)
+    link unless link&.revoked?
   end
 
   def revoked? = revocation.present?

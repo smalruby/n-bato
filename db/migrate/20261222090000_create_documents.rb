@@ -13,10 +13,13 @@ class CreateDocuments < ActiveRecord::Migration[8.1]
       t.boolean :confidential, null: false, default: false
       t.text :purpose, null: false, default: ""
       t.text :usage, null: false, default: ""
-      t.references :registration_filing, foreign_key: true
+      t.string :procedure_kind
+      t.references :original_document, foreign_key: {to_table: :documents}
+      t.references :registrant, foreign_key: {to_table: :users}
       t.timestamps
     end
     add_index :documents, [:kind, :fiscal_year]
+    add_index :documents, [:procedure_kind, :fiscal_year]
 
     create_table :document_sealings do |t|
       t.references :document, null: false, foreign_key: true

@@ -14,6 +14,7 @@ class ProceduresController < ApplicationController
     @steps = @run.steps
     @step = @run.step(params[:step].presence || @run.next_step&.key || @steps.first.key)
     @previous = @run.previous_run
+    @previous_documents = Document.previous_for(@run)
   end
 
   def create

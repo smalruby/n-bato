@@ -44,6 +44,7 @@
 | [0038](0038-procedure-resolution-filing-events.md) | 手続き・決議・提出の作り替え(手順の状態の変化・事業報告の節目・同意の取消・議案の反映) | 提案中 |
 | [0039](0039-self-report-by-personal-link.md) | 本人の届けは、本人専用の URL(ログインなし)で受けて、人が認めて記録する | 採用 |
 | [0040](0040-member-mail.md) | 会員への連絡メールは「メール」の画面から 1 人 1 通送り、本文と添付まで残す | 採用 |
+| [0041](0041-document-ledger.md) | 書類の台帳を 1 つにし、押印者には短い間だけの URL をメールで送って見せる | 採用 |
 
 関係するもの: データモデルの台帳 `docs/data-model.md`、デザインシステム `docs/design-system/`。
 

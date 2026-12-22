@@ -58,6 +58,7 @@ module Demo
         section("決議") { resolutions! }
         section("登記") { registrations! }
         section("手続き") { procedures! }
+        section("書類") { documents! }
         section("やることと依頼") { Demo::Todos.build!(year:, today:) }
       end
       self
@@ -299,6 +300,27 @@ module Demo
       election = ProcedureRun.start!(kind: "officer_election", period: @meeting_year)
       established = Resolution.find_by!(body: "general_meeting").established_on
       election.steps.first(3).each { ProcedureStep::StatusChange.change!(it, status: "done", on: established, by: user) }
+    end
+
+    # 書類の台帳(#117): 押印して出した書類・一緒に出した添付・申請書の控えと決定通知・機密
+    def documents!
+      filing = RegistrationFiling.order(:id).last
+      on = [filing.submission.submitted_on, today].min
+      seals = [["議事録(見本)", %i[chair]], ["理事の互選書(見本)", %i[chair vice director]]].map do |title, keys|
+        doc = document!(kind: "sealed", title:, issued_on: on - 1, purpose: "役員の変更を登記するため", usage: "役員の変更の登記の申請に付けた")
+        keys.each { Document::Sealing.record!(doc, person: @people.fetch(it), seal_kind: (it == :chair) ? "registered" : "personal", sealed_on: on - 1, by: user) }
+        doc
+      end
+      attachment = document!(kind: "other", title: "定款の写し(見本)", issued_on: on - 1, purpose: "登記の申請に付けるため")
+      Document::Delivery.record!(documents: [*seals, attachment], delivered_on: on, destination_name: "見本法務局(架空)", delivery_method: "窓口", receipt_number: "第0002号", registration_filing: filing, by: user)
+      application = document!(kind: "application", title: "減免の申請書(見本)", fiscal_year: year - 2, procedure_kind: "annual_report", issued_on: Date.new(year - 1, 4, 20))
+      document!(kind: "notice", title: "減免の決定通知書(見本)", issuer: "架空市", number: "架税第1号", fiscal_year: year - 2, procedure_kind: "annual_report", issued_on: Date.new(year - 1, 6, 1), original_document_id: application.id)
+      document!(kind: "other", title: "会計ソフトの番号の通知書(見本)", confidential: true, physical_location: "事務所の書庫(架空)")
+    end
+
+    def document!(**attributes)
+      page = Struct.new(:original_filename, :data) { def read = data }
+      Document.register!(attributes, uploads: [page.new("page-1.png", Rails.root.join("test/fixtures/files/receipt.png").binread)], by: user)
     end
 
     # 本人の届け(#93): 変わりありません(認めた)と、住所の変更(まだ)

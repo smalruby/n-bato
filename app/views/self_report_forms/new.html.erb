@@ -49,4 +49,18 @@
     <button class="nb-btn nb-btn--primary nb-todoke-btn">送る</button>
   <% end %>
 </details>
+<% if @sealed %>
+  <section>
+    <h2>あなたが押印した書類</h2>
+    <% if @person.email.present? %>
+      <p>登録してあるメールアドレスに、書類を見るための URL を送ります。30 分のあいだ使えます。</p>
+      <%= form_with url: sealed_documents_path, method: :post do %>
+        <%= hidden_field_tag :token, params[:token], id: nil %>
+        <button class="nb-btn nb-todoke-btn">書類を見る URL を送る</button>
+      <% end %>
+    <% else %>
+      <p>メールアドレスの登録がないので、ここからは見られません。事務の人に連絡してください。</p>
+    <% end %>
+  </section>
+<% end %>
 <p class="nb-todoke-note">このページはあなた専用です。ほかの人に渡さないでください。送った内容は、事務の人が確かめてから記録します。</p>

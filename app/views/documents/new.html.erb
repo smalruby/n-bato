@@ -1,0 +1,12 @@
+<% content_for :title, "書類を登録する" %>
+<% crumbs [ "書類", documents_path ], "書類を登録する" %>
+<div class="nb-doc">
+  <h1 class="page-title">書類を登録する</h1>
+  <% if @document.errors.any? %><p class="nb-flash nb-flash--alert" role="alert"><%= @document.errors.full_messages.join("、") %></p><% end %>
+  <%= form_with url: documents_path, multipart: true, class: "nb-doc" do %>
+    <%= render "fields", document: @document %>
+    <label>ファイル(PDF か画像。いくつでも。ページの順に選ぶ)<br><input type="file" name="files[]" multiple accept=".pdf,image/jpeg,image/png,image/webp"></label>
+    <p>ライセンスの番号などの機密の値は、欄に書かないでください。ファイルか「紙の原本のありか」だけを残します。</p>
+    <div><button class="nb-btn nb-btn--primary">登録する</button></div>
+  <% end %>
+</div>

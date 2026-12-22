@@ -19,7 +19,7 @@ class Document::Sealing < ApplicationRecord
 
     transaction do
       sealing = create!(document:, person:, seal_kind:, sealed_on:, recorder: by)
-      Audit.final!("書類「#{document.title}」に#{person.name}さんが押印した記録を足した")
+      Audit.final!("書類「#{document.audit_title}」に#{person.name}さんが押印した記録を足した")
       sealing
     end
   end

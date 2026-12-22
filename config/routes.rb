@@ -86,6 +86,16 @@ Rails.application.routes.draw do
     resource :approval, only: :create, module: :self_reports
     resource :rejection, only: :create, module: :self_reports
   end
+  # 本人が押した書類を見るページ(ログインなし。docs/adr/0041)。create は、短い間だけの URL を本人のメールに送る
+  scope path: "todoke", module: :self_report_forms do
+    resources :sealed_documents, path: "documents", only: %i[index create] do
+      resources :files, only: :show, module: :sealed_documents
+    end
+  end
+  # 書類の台帳(デザインシステム「書類」、docs/adr/0041)
+  resources :documents, only: %i[index show new create update destroy] do
+    resources :files, only: %i[show create], module: :documents
+  end
   resources :personal_links, only: [] do
     resource :revocation, only: :create, module: :personal_links
   end
