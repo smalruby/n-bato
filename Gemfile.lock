@@ -137,8 +137,8 @@ GEM
     crass (1.0.8)
     csv (3.3.7)
     date (3.6.0)
-    debug (1.11.2)
-      irb (~> 1.10)
+    debug (1.13.2)
+      irb (~> 1.17)
       reline (>= 0.3.8)
     dotenv (3.2.0)
     drb (2.2.3)
@@ -316,11 +316,11 @@ GEM
       zeitwerk (~> 2.6)
     rainbow (3.1.1)
     rake (13.4.2)
-    rbs (4.3.0)
+    rbs (4.4.0)
       logger
       prism (>= 1.6.0)
       tsort
-    rdoc (8.1.0)
+    rdoc (8.2.0)
       erb
       prism (>= 1.6.0)
       rbs (>= 4.0.0)
