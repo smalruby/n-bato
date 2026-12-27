@@ -1,0 +1,13 @@
+<table class="rows">
+  <colgroup><col><col><col><col></colgroup>
+  <% rows.each do |r| %>
+    <% if r.part? %>
+      <tr class="part"><th colspan="4"><%= r.label %></th></tr>
+    <% else %>
+      <tr>
+        <td class="label" style="padding-left:<%= r.indent %>em"><%= r.label %></td>
+        <% (1..3).each do |c| %><td class="amount"><span class="<%= "rule-#{r.rules[c]}" if r.rules[c] %>"><%= settlement_yen(r.amounts[c]) %></span></td><% end %>
+      </tr>
+    <% end %>
+  <% end %>
+</table>

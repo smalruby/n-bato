@@ -1,5 +1,5 @@
 class StatementsController < ApplicationController
-  layout "print"
+  layout -> { (@kind == "settlement") ? "settlement" : "print" }
 
   def show
     @kind = Ledger::Report::KINDS.keys.find { it == params[:kind] }
@@ -8,6 +8,7 @@ class StatementsController < ApplicationController
     @fiscal_year = FiscalYear.new(Integer(params[:fiscal_year_year]))
     @statement = Ledger::Book.new.statement(@fiscal_year.year)
     @report = Ledger::Report.new(@statement)
+    @settlement = Ledger::Settlement.new(@statement)
     @organization = Organization.current
     @title = Ledger::Report::KINDS[@kind]
 

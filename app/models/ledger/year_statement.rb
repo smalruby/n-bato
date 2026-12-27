@@ -53,9 +53,9 @@ module Ledger
     def expense_total = program_expense_total + admin_expense_total
     def ordinary_change = revenue_total - expense_total
 
-    # 経常外は 8xx = 収益、9xx = 費用 とみなす(会計王の科目体系。実データにまだ無い)
+    # 経常外収益 − 経常外費用(収益か費用かは科目性格コードで決まる。Account#activity_group)
     def extraordinary_change
-      activity_amounts.select { |a, _| a.category == "extraordinary" }.sum { |a, v| (a.code < 900) ? v : -v }
+      activity_amounts.select { |a, _| a.category == "extraordinary" }.sum { |a, v| a.debit_normal? ? -v : v }
     end
 
     def net_assets_change = ordinary_change + extraordinary_change

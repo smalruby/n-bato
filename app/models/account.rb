@@ -85,8 +85,8 @@ class Account < ApplicationRecord
   def activity? = ACTIVITY.include?(category)
   def expense? = %w[program_expense admin_expense].include?(category)
 
-  # 借方がプラスになる区分か(資産・費用)。
-  def debit_normal? = %w[asset program_expense admin_expense].include?(category)
+  # 借方がプラスになる区分か(資産・費用。経常外損益の区分は、経常外費用だけ)。
+  def debit_normal? = %w[asset program_expense admin_expense].include?(category) || activity_group == "経常外費用"
 
   def to_s = "#{code} #{display_name}"
 end

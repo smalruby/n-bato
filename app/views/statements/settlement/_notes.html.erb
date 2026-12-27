@@ -1,0 +1,10 @@
+<%= render "statements/settlement/head", title: "財務諸表の注記", spaced: false, unit: false, organization:, left: organization.name, period: "#{settlement_date(fiscal_year.ends_on)} 現在" %>
+<h2>【重要な会計方針】</h2>
+<p><%= organization.accounting_standard_text %></p>
+<p>消費税等の会計処理は、税込方式によっています。</p>
+<h2>【事業費の内訳】</h2>
+<% if settlement.programs.any? %>
+  <p>事業費の区分は以下の通りです。</p>
+  <ul class="programs"><% settlement.programs.each do |d| %><li><%= d.display_name %>：<%= d.long_name %></li><% end %></ul>
+<% end %>
+<p><%= statement.program_expense_total.zero? ? "当年度は、事業費の支出はありませんでした。" : "明細は別紙のとおりです。" %></p>

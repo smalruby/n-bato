@@ -95,3 +95,9 @@
   files: [infra/package-lock.json, lambda/pdf-renderer/package-lock.json]
   reason: npm のパッケージ glob の作者が deprecated の文に載せている連絡先(npm レジストリが返す文をそのまま記録したもの)
   source: https://registry.npmjs.org/glob
+
+# --- 帳票の決まった言葉 ---
+- pattern: '(?:経常(?:外)?(?:収益|費用)|事業費|管理費)　計'
+  rules: [name]
+  files: [app/models/ledger/settlement.rb, test/models/ledger/settlement_test.rb]
+  reason: 決算報告書の合計の行の名前(会計王の書式に合わせて全角の空白が入る)。氏名ではない

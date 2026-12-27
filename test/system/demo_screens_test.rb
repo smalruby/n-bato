@@ -34,7 +34,7 @@ class DemoScreensTest < ApplicationSystemTestCase
     sign_in_as_ai
     year = @demo.year - 1
     gm = Resolution.find_by!(body: "general_meeting")
-    [fiscal_year_statement_path(year, "activity"), fiscal_year_statement_path(year, "balance_sheet"), fiscal_year_ledgers_path(year),
+    [fiscal_year_statement_path(year, "settlement"), fiscal_year_statement_path(year, "activity"), fiscal_year_statement_path(year, "balance_sheet"), fiscal_year_ledgers_path(year),
       document_resolution_path(gm, "minutes"), document_registration_filing_path(RegistrationFiling.order(:id).last, "mutual_election")].each do |path|
       visit path
       assert_no_text "Action Controller: Exception caught"

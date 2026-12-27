@@ -1,0 +1,15 @@
+<%= render "statements/settlement/head", title: "事業費の内訳（別紙）", spaced: false, unit: false, organization:, left: organization.name, period: "#{settlement_date(fiscal_year.ends_on)} 現在" %>
+<% sheets = settlement.breakdown %>
+<% sheets.each_with_index do |sheet, i| %>
+  <div class="breakdown" style="width:<%= 24 + 12.5 * sheet.columns.size %>%">
+    <div class="head-line"><span><%= "(#{i + 1}/#{sheets.size})" if sheets.many? %></span><span class="unit">［税込］（単位：円）</span></div>
+    <table>
+      <thead><tr><th>科目</th><% sheet.columns.each do |c| %><th><%= c %></th><% end %></tr></thead>
+      <tbody>
+        <% sheet.rows.each do |label, amounts, type| %>
+          <tr class="<%= type %>"><td><%= label %></td><% sheet.columns.each_index do |j| %><td class="amount"><%= settlement_yen(amounts&.at(j)) %></td><% end %></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

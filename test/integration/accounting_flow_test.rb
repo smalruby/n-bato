@@ -41,6 +41,30 @@ class AccountingFlowTest < ActionDispatch::IntegrationTest
     assert_match "7,003", response.body
   end
 
+  test "決算報告書を、表紙から事業費の内訳までの 1 冊で出す" do
+    import_sample
+    Organization.create!(name: "テスト法人", first_fiscal_year: 2023, address: "テスト市見本町1")
+    OpeningBalance.create!(fiscal_year: 2024, account: Account.find_by!(code: 100), amount: -9_000)
+    sign_in
+    get fiscal_year_statement_path(2024, "settlement")
+    assert_response :success
+    assert_select "section.page", 6
+    assert_select ".page--cover" do
+      assert_select "h1", "決算報告書"
+      assert_select ".cover-period", "第 2 期"
+      assert_select ".cover-address", "テスト市見本町1"
+    end
+    assert_select ".page--cover", /自 2024年 4月 1日/
+    assert_select ".page--activity td", "△ 9,000"
+    assert_select ".page--notes", /税込方式/
+    assert_select ".page--notes", /明細は別紙のとおりです/
+    assert_select ".page--breakdown .total td", "1,200"
+
+    get fiscal_year_statement_path(2024, "settlement", format: :pdf)
+    assert_equal "application/pdf", response.media_type
+    assert_no_match "toolbar\"", PdfRenderer::Fake.last_html
+  end
+
   test "仕訳を手で入力し、新規分だけ SIWAKE で書き出す" do
     import_sample
     sign_in

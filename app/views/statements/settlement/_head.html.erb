@@ -1,0 +1,4 @@
+<%# 表の題と、法人名・単位・基準日。spaced: 題の字の間を空ける %>
+<h1 class="<%= "spaced" if local_assigns.fetch(:spaced, true) %>"><%= title %></h1>
+<% if local_assigns.fetch(:unit, true) %><div class="head-line"><span><%= organization.name unless local_assigns[:left] %></span><span class="unit">［税込］（単位：円）</span></div><% end %>
+<div class="head-line head-line--rule"><span><%= local_assigns[:left] || "全事業所" %></span><span><%= period %></span></div>
