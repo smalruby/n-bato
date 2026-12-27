@@ -52,6 +52,11 @@ n-bato のすべてのモデルの、和名・英名・分類・日時の列を�
 | OfficerTerm::Resignation | 役員の退任 | E | 1 つの任期の途中の退任 | 任期が同じ(1 つに 1 回) | 職務の最後の日(OfficerTerm#last_day)になる。いまは画面が無く、data:load・運用のスクリプトから記録する | left_on | 済 |
 | OpeningBalance | 期首残高 | R | 1 年度の 1 科目の繰越額 | 年度と科目が同じ | 仕訳より前の年度の繰越 | — | 待 |
 | Organization | 法人 | R | 利用団体 1 つ | — | 法人 | 設立日(中身の日付) | 待 |
+| Document | 書類 | R | 1 つの書類(控え・通知書など) | — | 押印した書類の控えと、法人の大事な書類の台帳。種類は法人ごとの設定。機密は値を持たず、ありかとファイルだけ(docs/adr/0041) | — | 済 |
+| Document::Sealing | 押印 | E | 1 つの書類 × 1 人 | 書類と人が同じ(1 つに 1 つ) | 押した人・印の種類・押した日 | sealed_on | 済 |
+| Document::Delivery | 書類の提出 | E | 1 回の提出 | — | 出した先・方法・受付番号。登記の申請があれば関連づける | delivered_on | 済 |
+| Document::DeliveryItem | 提出に入れた書類 | 交差 | 提出 × 書類 | 提出と書類が同じ | 押印のない添付も入れる | — | 済 |
+| Document::View | 書類の閲覧 | E | 1 回の閲覧 | — | 押印者が本人専用の URL で見た・機密の書類を開いた記録 | viewed_at | 済 |
 | FilingDestination | 提出先 | R | 書類を出す 1 つの窓口 | 種類と機関が同じ | 所轄庁・法人住民税(県・市)・登記・税務署・その他(docs/adr/0027) | — | 済 |
 | FilingDestination::Confirmation | 提出先の確認 | E | 1 回の確認 | — | 人が中身を確かめた(確かめた中身の要約 digest を持つ。直すと確認済みでなくなる) | confirmed_at | 済 |
 | FilingDestinationSearch | 提出先の調べもの | LE | AI に頼んだ 1 回の調べもの | — | 所在地から窓口を Web で調べる(docs/adr/0028)。いまの状態は status | requested_at | 済 |
@@ -173,6 +178,11 @@ erDiagram
   Membership ||--o| "Membership::FeePayment" : "会費を納めた"
   OfficerTerm ||--o| "OfficerTerm::Resignation" : "退任した"
   Person ||--o{ PersonalLink : "本人専用の URL"
+  Document ||--o{ "Document::Sealing" : "押印する"
+  Person ||--o{ "Document::Sealing" : "押す"
+  Document ||--o{ "Document::DeliveryItem" : "出す"
+  "Document::Delivery" ||--o{ "Document::DeliveryItem" : "入れる"
+  Document ||--o{ "Document::View" : "見る"
   PersonalLink ||--o| "PersonalLink::Revocation" : "止める"
   PersonalLink ||--o{ SentMail : "送る"
   Person ||--o{ SentMail : "受け取る"

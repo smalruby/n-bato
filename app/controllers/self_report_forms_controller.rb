@@ -35,6 +35,7 @@ class SelfReportFormsController < ActionController::Base # standard:disable Rail
     return render :unusable, status: :not_found unless @link
 
     @person = @link.person
+    @sealed = Document.visible_to(@person).exists?
   end
 
   def private_page

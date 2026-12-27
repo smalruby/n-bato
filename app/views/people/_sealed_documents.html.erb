@@ -1,0 +1,10 @@
+<% documents = Document.sealed_by(person).ordered.to_a %>
+<% if documents.any? %>
+  <div class="card md:col-span-2" id="sealed-documents">
+    <h2 class="section-title">押印した書類</h2>
+    <ul class="nb-doc-files">
+      <% documents.each do |d| %><li><%= link_to d.title, document_path(d), class: "underline" %></li><% end %>
+    </ul>
+    <p>機密の書類のほかは、本人が本人専用の URL から自分で見られます(登録済みのメールに、30 分だけ使える URL が届きます)。</p>
+  </div>
+<% end %>

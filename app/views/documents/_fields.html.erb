@@ -1,0 +1,16 @@
+<%# 書類の欄。作る画面と、直す欄(自動保存)で使う %>
+<% ro = Current.user&.auditor? %>
+<div class="nb-dest-fields">
+  <label>種類<%= select_tag "document[kind]", options_for_select(Document.kinds.map { [ it["label"], it["key"] ] }, document.kind), class: "nb-input", disabled: ro %></label>
+  <label>書類の名前<%= text_field_tag "document[title]", document.title, class: "nb-input", required: true, readonly: ro %></label>
+  <label>書類の日付<%= date_field_tag "document[issued_on]", document.issued_on, class: "nb-input", readonly: ro %></label>
+  <label>出した所(通知書など)<%= text_field_tag "document[issuer]", document.issuer, class: "nb-input", readonly: ro %></label>
+  <label>書類の番号<%= text_field_tag "document[number]", document.number, class: "nb-input", readonly: ro %></label>
+  <label>対象の年度<%= number_field_tag "document[fiscal_year]", document.fiscal_year, class: "nb-input", readonly: ro %></label>
+  <label>目的<%= text_field_tag "document[purpose]", document.purpose, class: "nb-input", readonly: ro %></label>
+  <label>何に使ったか<%= text_field_tag "document[usage]", document.usage, class: "nb-input", readonly: ro %></label>
+  <label>紙の原本のありか<%= text_field_tag "document[physical_location]", document.physical_location, class: "nb-input", readonly: ro %></label>
+  <label>年に一度の手続き<%= select_tag "document[procedure_kind]", options_for_select(ProcedureDefinition.all.map { |k, v| [ v.name, k ] }, document.procedure_kind), include_blank: "なし", class: "nb-input", disabled: ro %></label>
+  <label>もとの書類(申請書の控えなど)<%= select_tag "document[original_document_id]", options_for_select(Document.where.not(id: document.id).ordered.pluck(:title, :id), document.original_document_id), include_blank: "なし", class: "nb-input", disabled: ro %></label>
+  <label>機密<%= select_tag "document[confidential]", options_for_select([ [ "ふつう", "false" ], [ "機密(中身を並べない)", "true" ] ], document.confidential.to_s), class: "nb-input", disabled: ro %></label>
+</div>

@@ -21,7 +21,7 @@ class DemoScreensTest < ApplicationSystemTestCase
     sign_in_as_ai
     [procedure_path(ProcedureRun.order(:id).last), resolution_path(Resolution.order(:id).first), person_path(Person.order(:id).first),
       registration_filing_path(RegistrationFiling.order(:id).last), voucher_path(Voucher.order(:id).last),
-      member_application_path(MemberApplication.order(:id).first), incoming_request_path(IncomingRequest.first),
+      member_application_path(MemberApplication.order(:id).first), document_path(Document.order(:id).first), new_document_path, incoming_request_path(IncomingRequest.first),
       fiscal_year_path(@demo.year - 1), annual_report_path(@demo.year - 1), member_applications_path, balance_checks_path,
       opening_balances_path, siwake_imports_path, passkeys_path].each do |path|
       visit path

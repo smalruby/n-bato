@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "code", null: false
     t.string "name", null: false
@@ -166,6 +166,73 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_090000) do
     t.string "full_name"
     t.integer "fiscal_year", null: false
     t.index ["fiscal_year", "code"], name: "index_departments_on_fiscal_year_and_code", unique: true
+  end
+
+  create_table "document_deliveries", force: :cascade do |t|
+    t.integer "filing_destination_id"
+    t.string "destination_name", default: "", null: false
+    t.string "delivery_method", default: "", null: false
+    t.string "receipt_number", default: "", null: false
+    t.integer "registration_filing_id"
+    t.integer "recorder_id"
+    t.date "delivered_on", null: false
+    t.index ["filing_destination_id"], name: "index_document_deliveries_on_filing_destination_id"
+    t.index ["recorder_id"], name: "index_document_deliveries_on_recorder_id"
+    t.index ["registration_filing_id"], name: "index_document_deliveries_on_registration_filing_id"
+  end
+
+  create_table "document_delivery_items", force: :cascade do |t|
+    t.integer "delivery_id", null: false
+    t.integer "document_id", null: false
+    t.index ["delivery_id", "document_id"], name: "index_document_delivery_items_on_delivery_id_and_document_id", unique: true
+    t.index ["delivery_id"], name: "index_document_delivery_items_on_delivery_id"
+    t.index ["document_id"], name: "index_document_delivery_items_on_document_id"
+  end
+
+  create_table "document_sealings", force: :cascade do |t|
+    t.integer "document_id", null: false
+    t.integer "person_id", null: false
+    t.string "seal_kind", null: false
+    t.date "sealed_on"
+    t.integer "recorder_id"
+    t.index ["document_id", "person_id"], name: "index_document_sealings_on_document_id_and_person_id", unique: true
+    t.index ["document_id"], name: "index_document_sealings_on_document_id"
+    t.index ["person_id"], name: "index_document_sealings_on_person_id"
+    t.index ["recorder_id"], name: "index_document_sealings_on_recorder_id"
+  end
+
+  create_table "document_views", force: :cascade do |t|
+    t.integer "document_id", null: false
+    t.integer "person_id"
+    t.integer "viewer_id"
+    t.integer "personal_link_id"
+    t.datetime "viewed_at", null: false
+    t.index ["document_id"], name: "index_document_views_on_document_id"
+    t.index ["person_id"], name: "index_document_views_on_person_id"
+    t.index ["personal_link_id"], name: "index_document_views_on_personal_link_id"
+    t.index ["viewer_id"], name: "index_document_views_on_viewer_id"
+  end
+
+  create_table "documents", force: :cascade do |t|
+    t.string "kind", null: false
+    t.string "title", null: false
+    t.string "issuer", default: "", null: false
+    t.date "issued_on"
+    t.string "number", default: "", null: false
+    t.integer "fiscal_year"
+    t.string "physical_location", default: "", null: false
+    t.boolean "confidential", default: false, null: false
+    t.text "purpose", default: "", null: false
+    t.text "usage", default: "", null: false
+    t.string "procedure_kind"
+    t.integer "original_document_id"
+    t.integer "registrant_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["kind", "fiscal_year"], name: "index_documents_on_kind_and_fiscal_year"
+    t.index ["original_document_id"], name: "index_documents_on_original_document_id"
+    t.index ["procedure_kind", "fiscal_year"], name: "index_documents_on_procedure_kind_and_fiscal_year"
+    t.index ["registrant_id"], name: "index_documents_on_registrant_id"
   end
 
   create_table "filing_destination_confirmations", force: :cascade do |t|
@@ -927,6 +994,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_090000) do
   add_foreign_key "consent_cancellations", "users", column: "cancelled_by_id"
   add_foreign_key "consents", "people"
   add_foreign_key "consents", "resolutions"
+  add_foreign_key "document_deliveries", "filing_destinations"
+  add_foreign_key "document_deliveries", "registration_filings"
+  add_foreign_key "document_deliveries", "users", column: "recorder_id"
+  add_foreign_key "document_delivery_items", "document_deliveries", column: "delivery_id"
+  add_foreign_key "document_delivery_items", "documents"
+  add_foreign_key "document_sealings", "documents"
+  add_foreign_key "document_sealings", "people"
+  add_foreign_key "document_sealings", "users", column: "recorder_id"
+  add_foreign_key "document_views", "documents"
+  add_foreign_key "document_views", "people"
+  add_foreign_key "document_views", "personal_links"
+  add_foreign_key "document_views", "users", column: "viewer_id"
+  add_foreign_key "documents", "documents", column: "original_document_id"
+  add_foreign_key "documents", "users", column: "registrant_id"
   add_foreign_key "filing_destination_confirmations", "filing_destinations"
   add_foreign_key "filing_destination_confirmations", "users", column: "confirmed_by_id"
   add_foreign_key "filing_destination_searches", "users", column: "requested_by_id"

@@ -1,0 +1,32 @@
+<% content_for :title, "書類" %>
+<div class="nb-doc">
+  <div class="flex gap-2 items-center">
+    <h1 class="page-title">書類</h1>
+    <span class="nb-spacer"></span>
+    <%= link_to "書類を登録する", new_document_path(kind: @kind), class: "nb-btn nb-btn--primary" unless Current.user&.auditor? %>
+  </div>
+  <%= form_with url: documents_path, method: :get, class: "nb-filter" do %>
+    <label>種類<%= select_tag :kind, options_for_select(Document.kinds.map { [ it["label"], it["key"] ] }, @kind), include_blank: "すべて", class: "nb-input", style: "width:auto" %></label>
+    <label>さがす<%= search_field_tag :q, @word, placeholder: "書類名・出した所・番号" %></label>
+    <button class="nb-btn">絞り込む</button>
+  <% end %>
+  <% if @documents.empty? %>
+    <p><%= (@kind || @word.present?) ? "当てはまる書類はありません。" : "書類はまだありません。" %></p>
+  <% else %>
+    <table class="data-table">
+      <thead><tr><th>日付</th><th>書類</th><th>種類</th><th>押した人</th><th>出した先・日</th><th>ファイル</th></tr></thead>
+      <tbody>
+        <% @documents.each do |d| %>
+          <tr>
+            <td class="nb-num"><%= d.issued_on ? l(d.issued_on) : "—" %></td>
+            <td><%= link_to d.title, document_path(d), class: "underline" %><% if d.confidential? %> <span class="nb-tag nb-tag--plain">機密</span><% end %></td>
+            <td><%= d.kind_label %></td>
+            <td><%= d.sealings.map { it.person.name }.join("、").presence || "—" %></td>
+            <td><% d.deliveries.each do |v| %><div><%= v.destination_label %> <span class="nb-num"><%= l v.delivered_on %></span></div><% end %><%= "—" if d.deliveries.empty? %></td>
+            <td class="nb-num"><%= d.files.size.positive? ? d.files.size : "—" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</div>

@@ -1,0 +1,25 @@
+<% content_for :title, "押印した書類" %>
+<h1><%= @person.name %> さんが押印した書類</h1>
+<p>あなたが押印した書類と、一緒に出した添付書類です。開くと、見た記録が残ります。</p>
+<% if @documents.empty? %><p>いま見られる書類はありません。</p><% end %>
+<% @documents.each do |d| %>
+  <section class="nb-todoke-doc">
+    <h2><%= d.title %></h2>
+    <dl>
+      <% if (mine = d.sealings.find { it.person_id == @person.id }) %>
+        <dt>押印</dt><dd><%= mine.seal_kind_label %><%= " #{l mine.sealed_on}" if mine.sealed_on %></dd>
+      <% else %>
+        <dt>押印</dt><dd>なし(一緒に出した添付)</dd>
+      <% end %>
+      <dt>目的</dt><dd><%= d.purpose.presence || "—" %></dd>
+      <dt>使い道</dt><dd><%= d.usage.presence || "—" %></dd>
+      <dt>提出</dt>
+      <dd><% d.deliveries.each do |v| %><div><%= l v.delivered_on %> <%= v.destination_label %><%= "(受付番号 #{v.receipt_number})" if v.receipt_number.present? %></div><% end %><%= "まだ出した記録がありません" if d.deliveries.empty? %></dd>
+    </dl>
+    <% d.files.each_with_index do |f, i| %>
+      <%= link_to "#{i + 1} 枚目を開く ↗", sealed_document_file_path(d, f, token: params[:token]), class: "nb-btn nb-todoke-btn", target: "_blank", rel: "noopener noreferrer" %>
+    <% end %>
+    <% if d.files.empty? %><p class="nb-todoke-note">控えの写真はまだ登録されていません。</p><% end %>
+  </section>
+<% end %>
+<p class="nb-todoke-note">書類には、ほかの方の氏名や住所が含まれることがあります。取り扱いに気をつけてください。</p>

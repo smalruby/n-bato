@@ -657,7 +657,7 @@ textarea.nb-input { height: auto; padding: var(--space-2) var(--space-3); border
 .nb-todoke h1 { font-size: var(--text-lg, 18px); margin: 0; }
 .nb-todoke-org, .nb-todoke-note { color: var(--ink-muted); }
 .nb-todoke-btn { display: block; width: 100%; min-height: 44px; text-align: center; box-sizing: border-box; }
-summary.nb-todoke-btn { display: flex; align-items: center; justify-content: center; cursor: pointer; }
+summary.nb-todoke-btn, a.nb-todoke-btn { display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .nb-todoke-form { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
 .nb-todoke-form fieldset { display: grid; gap: var(--space-2); border: 1px solid var(--grid-line); padding: var(--space-3); }
 .nb-todoke-field { display: grid; gap: var(--space-1); }
@@ -665,6 +665,17 @@ summary.nb-todoke-btn { display: flex; align-items: center; justify-content: cen
 .nb-todoke-date { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
 .nb-todoke-choice { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
 .nb-mail-body { width: 100%; height: auto; font-family: inherit; }
+
+/* 書類(#117) */
+.nb-doc { display: grid; gap: var(--space-4); max-width: 1100px; }
+.nb-doc-files { margin: 0; padding-left: 1.2em; list-style: disc; }
+.nb-doc-pages { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-start; }
+.nb-doc-pages img { max-height: 280px; max-width: 100%; border: 1px solid var(--grid-line); }
+.nb-todoke-doc { display: grid; gap: var(--space-3); border-top: 1px solid var(--grid-line); padding-top: var(--space-4); }
+.nb-todoke-doc h2 { font-size: inherit; margin: 0; }
+.nb-todoke-doc dl { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: var(--space-1) var(--space-3); margin: 0; }
+.nb-todoke-doc dt { color: var(--ink-muted); }
+.nb-todoke-doc dd { margin: 0; overflow-wrap: anywhere; }
 
 /* メール(見直し第24・25回) */
 .nb-mail-form { display: grid; gap: var(--space-5); }

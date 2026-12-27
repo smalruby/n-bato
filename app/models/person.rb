@@ -25,6 +25,9 @@ class Person < ApplicationRecord
   has_many :sent_mails, dependent: :restrict_with_error
   has_many :personal_links, dependent: :restrict_with_error
   has_many :self_reports, dependent: :restrict_with_error
+  # 押した書類と、本人が見た記録(#117)
+  has_many :document_sealings, class_name: "Document::Sealing", dependent: :restrict_with_error
+  has_many :document_views, class_name: "Document::View", dependent: :restrict_with_error
   has_many :address_changes, -> { order(:moved_on, :id) }, class_name: "Person::AddressChange", dependent: :restrict_with_error
   has_many :name_changes, -> { order(:changed_on, :id) }, class_name: "Person::NameChange", dependent: :restrict_with_error
 

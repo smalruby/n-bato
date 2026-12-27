@@ -12,6 +12,11 @@
       <p class="nb-history-empty">前回の記録はありません。</p>
     <% end %>
   </div>
+  <% if @previous_documents.any? %>
+    <div><h2>前回の控え</h2>
+      <ul class="nb-doc-files"><% @previous_documents.each do |d| %><li><%= link_to d.title, document_path(d), class: "underline" %>(<%= d.fiscal_year %>年度)</li><% end %></ul>
+    </div>
+  <% end %>
   <div><h2>操作履歴</h2><%= history_panel %></div>
 <% end %>
 <% content_for :sheet do %>
