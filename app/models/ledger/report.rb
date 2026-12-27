@@ -6,7 +6,9 @@ module Ledger
       def heading? = amount.nil?
     end
 
+    # settlement は会計王の書式に準じた冊子(Ledger::Settlement)。ほかは所轄庁に出す様式
     KINDS = {
+      "settlement" => "決算報告書",
       "activity" => "活動計算書", "balance_sheet" => "貸借対照表",
       "inventory" => "財産目録", "notes" => "計算書類の注記"
     }.freeze

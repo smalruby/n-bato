@@ -1,0 +1,2 @@
+<%= render "statements/settlement/head", title: "財産目録", organization:, period: "#{settlement_date(fiscal_year.ends_on)} 現在" %>
+<%= render "statements/settlement/rows", rows: settlement.inventory %>

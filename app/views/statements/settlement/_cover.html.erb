@@ -1,0 +1,7 @@
+<div class="cover">
+  <h1>決算報告書</h1>
+  <% if (n = organization.period_number(fiscal_year)) %><p class="cover-period">第 <%= n %> 期</p><% end %>
+  <p class="cover-dates">自 <%= settlement_date(fiscal_year.starts_on) %><br>至 <%= settlement_date(fiscal_year.ends_on) %></p>
+  <p class="cover-org"><%= organization.name %></p>
+  <p class="cover-address"><%= organization.address %></p>
+</div>

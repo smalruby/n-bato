@@ -1,0 +1,2 @@
+<%= render "statements/settlement/head", title: "貸借対照表", organization:, period: "#{settlement_date(fiscal_year.ends_on)} 現在" %>
+<%= render "statements/settlement/rows", rows: settlement.balance_sheet %>

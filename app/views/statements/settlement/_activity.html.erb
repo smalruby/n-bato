@@ -1,0 +1,2 @@
+<%= render "statements/settlement/head", title: "活動計算書", organization:, left: organization.name, period: "自 #{settlement_date(fiscal_year.starts_on)}　至 #{settlement_date(fiscal_year.ends_on)}" %>
+<%= render "statements/settlement/rows", rows: settlement.activity %>

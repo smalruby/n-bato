@@ -1,0 +1,4 @@
+<%# 決算報告書の冊子(会計王の決算書に準じた書式。#128)。1 ページずつ section にする %>
+<% Ledger::Settlement::PAGES.each do |page| %>
+  <section class="page page--<%= page.dasherize %>"><%= render "statements/settlement/#{page}", fiscal_year:, statement:, settlement:, organization: %></section>
+<% end %>
