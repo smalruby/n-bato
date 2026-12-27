@@ -22,6 +22,20 @@ class Ledger::BookTest < ActiveSupport::TestCase
     assert_equal({Department.find_by!(code: 113) => 1200}, s.program_expense_by_department)
   end
 
+  test "経常外の収益は足し、費用は引き、貸借対照表とつながる" do
+    income, expense = [950, 960].map { |code| Account.create!(fiscal_year: 2024, code:, name: "見本科目#{code}") }
+    cash = Account.find_by!(code: 100)
+    [[cash, income, 50], [expense, cash, 20]].each_with_index do |(debit, credit, amount), i|
+      JournalEntry.create!(entry_date: Date.new(2024, 9, 1), debit_account: debit, credit_account: credit, debit_amount: amount, credit_amount: amount, summary: "見本", slip_number: 100 + i)
+    end
+    s = Ledger::Book.new.statement(2024)
+    assert_equal 30, s.extraordinary_change
+    assert_equal 5719 + 30, s.net_assets_change
+    assert s.balanced?
+    lines = Ledger::Report.new(s).activity
+    assert_equal [50, 20], %w[経常外収益計 経常外費用計].map { |label| lines.find { it.label == label }.amount }
+  end
+
   test "仕訳の無い年度は前年度末を繰り越す" do
     travel_to Date.new(2027, 1, 1) do
       book = Ledger::Book.new
