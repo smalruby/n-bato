@@ -39,6 +39,10 @@ class DocumentTest < ActiveSupport::TestCase
     Document::Sealing.record!(theirs, person: @other, seal_kind: "personal")
     Document::Delivery.record!(documents: [@doc, theirs], delivered_on: Date.new(2026, 12, 3), destination_name: "見本の窓口")
     assert_not_includes Document.visible_to(@mine), theirs
+    # 押印した書類なのに押印の記録がまだ無いものは、添付として見せない
+    pending = Document.create!(kind: "sealed", title: "押印の記録の前の書類")
+    Document::Delivery.record!(documents: [@doc, pending], delivered_on: Date.new(2026, 12, 4), destination_name: "見本の窓口")
+    assert_not_includes Document.visible_to(@mine), pending
     assert_equal [unrelated, theirs].map(&:id).sort, Document.visible_to(@other).where(kind: "sealed").ids.sort
   end
 

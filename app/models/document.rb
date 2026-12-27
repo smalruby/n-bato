@@ -56,6 +56,13 @@ class Document < ApplicationRecord
     end
   end
 
+  # 欄を直す(自動保存)。直せないときは false を返し、errors に理由が入る
+  def revise(attributes)
+    assign_attributes(attributes)
+    Audit.label!("書類「#{audit_title}」を直した")
+    save
+  end
+
   def add_files!(uploads)
     checked = self.class.check_files!(uploads)
     raise ArgumentError, "ファイルを選んでください" if checked.empty?
@@ -99,12 +106,13 @@ class Document < ApplicationRecord
   def self.sealed_by(person) = where(id: Document::Sealing.where(person_id: person.id).select(:document_id))
 
   # 押印者に見せてよい書類: 本人が押した書類と、同じ提出に入れた、だれも押していない添付。
-  # 同じ提出でも、ほかの人だけが押した書類と、機密の書類は見せない(理事長の決定。#117)
+  # 同じ提出でも、ほかの人だけが押した書類と、機密の書類は見せない(理事長の決定。#117)。
+  # 種類が「押印した書類」なのに押印の記録がまだ無いものは、記録の途中とみて添付に数えない(ほかの人が押した書類かもしれないため)
   def self.visible_to(person)
     own = sealed_by(person).select(:id)
     deliveries = Document::DeliveryItem.where(document_id: own).select(:delivery_id)
     attachments = Document::DeliveryItem.where(delivery_id: deliveries).where.not(document_id: Document::Sealing.select(:document_id)).select(:document_id)
-    where(id: own).or(where(id: attachments)).where(confidential: false)
+    where(id: own).or(where(id: attachments).where.not(kind: "sealed")).where(confidential: false)
   end
 
   # 同じ手続きの、前の回の控え(いちばん新しい年度のもの)

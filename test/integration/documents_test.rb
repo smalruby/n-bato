@@ -72,6 +72,7 @@ class DocumentsTest < ActionDispatch::IntegrationTest
     patch document_path(@doc), params: {document: {usage: "登記の申請"}}, as: :json
     assert_response :success
     assert_equal "登記の申請", @doc.reload.usage
+    assert_equal "書類「議事録の控え」を直した", AuditOperation.last.label
     patch document_path(@doc), params: {document: {title: ""}}, as: :json
     assert_response :unprocessable_content
     patch document_path(@doc), params: {document: {usage: "別の使い道"}}

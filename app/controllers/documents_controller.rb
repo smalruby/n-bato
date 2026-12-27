@@ -32,9 +32,7 @@ class DocumentsController < ApplicationController
   end
 
   def update
-    @document.assign_attributes(document_params)
-    Audit.label!("書類「#{@document.audit_title}」を直した")
-    @document.save
+    @document.revise(document_params)
     respond_to do |format|
       format.json { autosave_response(@document) }
       format.html { redirect_to @document }
