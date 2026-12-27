@@ -58,7 +58,10 @@ module Ledger
       activity_amounts.select { |a, _| a.category == "extraordinary" }.sum { |a, v| a.debit_normal? ? -v : v }
     end
 
-    def net_assets_change = ordinary_change + extraordinary_change
+    def change_before_tax = ordinary_change + extraordinary_change
+    # 法人税、住民税及び事業税
+    def tax_total = total("tax")
+    def net_assets_change = change_before_tax - tax_total
 
     def assets_total(balances) = balances.sum { |a, v| (a.category == "asset") ? v : 0 }
     def liabilities_total(balances) = balances.sum { |a, v| (a.category == "liability") ? v : 0 }

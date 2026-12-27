@@ -36,6 +36,21 @@ class Ledger::BookTest < ActiveSupport::TestCase
     assert_equal [50, 20], %w[経常外収益計 経常外費用計].map { |label| lines.find { it.label == label }.amount }
   end
 
+  test "法人税等は税引前の増減額から引き、貸借対照表とつながる。無ければ行を出さない" do
+    before = Ledger::Book.new.statement(2024)
+    assert_not_includes Ledger::Report.new(before).activity.map(&:label), "法人税、住民税及び事業税"
+    assert_not_includes Ledger::Settlement.new(before).activity.map(&:label), "法人税、住民税及び事業税"
+    tax = Account.create!(fiscal_year: 2024, code: 980, name: "見本の税")
+    JournalEntry.create!(entry_date: Date.new(2025, 3, 31), debit_account: tax, credit_account: Account.find_by!(code: 100), debit_amount: 700, credit_amount: 700, summary: "見本", slip_number: 100)
+    assert_equal "法人税等", tax.activity_group
+    s = Ledger::Book.new.statement(2024)
+    assert_equal [5719, 700, 5019], [s.change_before_tax, s.tax_total, s.net_assets_change]
+    assert s.balanced?
+    labels = %w[税引前当期正味財産増減額 法人税、住民税及び事業税 当期正味財産増減額]
+    assert_equal [5719, 700, 5019], labels.map { |label| Ledger::Report.new(s).activity.find { it.label == label }.amount }
+    assert_equal [5719, 700, 5019], labels.map { |label| Ledger::Settlement.new(s).activity.find { it.label == label }.amounts[3] }
+  end
+
   test "仕訳の無い年度は前年度末を繰り越す" do
     travel_to Date.new(2027, 1, 1) do
       book = Ledger::Book.new
