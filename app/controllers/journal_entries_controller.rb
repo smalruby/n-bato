@@ -24,6 +24,8 @@ class JournalEntriesController < ApplicationController
     entries = entries.where("summary LIKE :q OR sub_summary LIKE :q", q: "%#{JournalEntry.sanitize_sql_like(@filter[:q])}%") if @filter[:q]
     @entries = entries
     @new_row_date = new_row_date
+    new_summaries = JournalEntry.active.in_fiscal_year(@year).where(siwake_import_id: nil).pluck(:summary, :sub_summary)
+    @help_states = ["siwake_long"] if new_summaries.any? { |summary, sub| Kaikeiou::ImportLimit.shortens?(summary, sub) }
     @filter_label = [@balance_account&.display_name, Department.in_year(@year).find_by(id: @filter[:department_id])&.display_name, @filter[:q] && "「#{@filter[:q]}」", @filter[:cancelled] && "取り消した仕訳も出す"].compact.join("・")
   end
 
@@ -98,7 +100,7 @@ class JournalEntriesController < ApplicationController
     year = Integer(params[:fiscal_year_year])
     scope = JournalEntry.active.in_fiscal_year(year).chronological.includes(:debit_account, :credit_account, :debit_department, :credit_department)
     scope = scope.where(siwake_import_id: nil) if params[:only] == "new"
-    file = Kaikeiou::SiwakeFile.new(rows: scope.map(&:to_siwake_row))
+    file = Kaikeiou::SiwakeFile.new(rows: scope.map { Kaikeiou::ImportLimit.fit(it.to_siwake_row) })
     send_data file.to_bytes, filename: "siwake_#{year}#{"_new" if params[:only] == "new"}.txt", type: "text/plain; charset=Shift_JIS"
   end
 

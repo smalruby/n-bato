@@ -90,6 +90,21 @@ class AccountingFlowTest < ActionDispatch::IntegrationTest
     assert_equal Date.new(2024, 12, 1), file.rows.first.entry_date
   end
 
+  test "会計王に入らない長い摘要は、書き出しでだけ短くし、画面で知らせる" do
+    import_sample
+    sign_in
+    get journal_entries_path(year: 2024)
+    assert_no_match "全角 15 字を超える仕訳", response.body
+    entry = JournalEntry.create!(entry_date: Date.new(2024, 12, 1), debit_account: Account.find_by!(code: 658), credit_account: Account.find_by!(code: 100),
+      debit_amount: 100, credit_amount: 100, summary: "見本の長い摘要〜" * 3)
+    get journal_entries_path(year: 2024)
+    assert_match "全角 15 字を超える仕訳", response.body
+    get fiscal_year_siwake_export_path(2024, only: "new")
+    row = Kaikeiou::SiwakeFile.parse(response.body).rows.sole
+    assert_equal ("見本の長い摘要～" * 3).chars.each_slice(15).first(2).map(&:join), [row.summary, row.sub_summary]
+    assert_equal "見本の長い摘要〜" * 3, entry.reload.summary
+  end
+
   test "会計王から取り込んだ仕訳は変更できない" do
     import_sample
     sign_in
