@@ -8,7 +8,7 @@ class Account < ApplicationRecord
     "extraordinary" => "経常外損益", "tax" => "法人税等", "special" => "特別・非財務"
   }.freeze
   BALANCE_SHEET = %w[asset liability net_assets].freeze
-  ACTIVITY = %w[revenue program_expense admin_expense extraordinary].freeze
+  ACTIVITY = %w[revenue program_expense admin_expense extraordinary tax].freeze
 
   has_many :opening_balances, dependent: :restrict_with_error
 
@@ -69,6 +69,7 @@ class Account < ApplicationRecord
       group_name.presence || REVENUE_GROUPS.find { |range, _| range.cover?(code) }&.last || "その他収益"
     when "program_expense", "admin_expense" then personnel? ? "人件費" : "その他経費"
     when "extraordinary" then (nature_code < 22300) ? "経常外収益" : "経常外費用"
+    when "tax" then CATEGORIES["tax"]
     end
   end
 
@@ -85,8 +86,8 @@ class Account < ApplicationRecord
   def activity? = ACTIVITY.include?(category)
   def expense? = %w[program_expense admin_expense].include?(category)
 
-  # 借方がプラスになる区分か(資産・費用。経常外損益の区分は、経常外費用だけ)。
-  def debit_normal? = %w[asset program_expense admin_expense].include?(category) || activity_group == "経常外費用"
+  # 借方がプラスになる区分か(資産・費用・法人税等。経常外損益の区分は、経常外費用だけ)。
+  def debit_normal? = %w[asset program_expense admin_expense tax].include?(category) || activity_group == "経常外費用"
 
   def to_s = "#{code} #{display_name}"
 end

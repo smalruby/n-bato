@@ -56,7 +56,8 @@ module Ledger
         extraordinary "経常外収益"
         extraordinary "経常外費用"
         rule 3
-        row "税引前当期正味財産増減額", 4, 3 => statement.net_assets_change
+        row "税引前当期正味財産増減額", 4, 3 => statement.change_before_tax
+        row "法人税、住民税及び事業税", 4, 3 => statement.tax_total unless statement.tax_total.zero?
         rule 3
         row "当期正味財産増減額", 5, 3 => statement.net_assets_change
         row "前期繰越正味財産額", 5, 3 => statement.opening_net_assets

@@ -46,7 +46,8 @@ module Ledger
         accounts.sort_by { |a, _| a.code }.each { |a, v| lines << line(a.display_name, v, 2) }
         lines << line("#{group}計", accounts.sum(&:last), 1)
       end
-      lines << line("税引前当期正味財産増減額", s.net_assets_change, 0, true)
+      lines << line("税引前当期正味財産増減額", s.change_before_tax, 0, true)
+      lines << line("法人税、住民税及び事業税", s.tax_total, 0) unless s.tax_total.zero?
       lines << line("当期正味財産増減額", s.net_assets_change, 0, true)
       lines << line("前期繰越正味財産額", s.opening_net_assets, 0)
       lines << line("次期繰越正味財産額", s.opening_net_assets + s.net_assets_change, 0, true)
