@@ -8,4 +8,17 @@ class Vouchers::FilesController < ApplicationController
     response.headers["Cache-Control"] = "private, no-store"
     send_data file.download, filename: file.filename.to_s, type: file.content_type, disposition:
   end
+
+  # 添付を 1 件消す(元に戻せない)
+  def destroy
+    voucher = Voucher.find(params[:voucher_id])
+    voucher.remove_file!(voucher.files.find(params[:id]))
+    redirect_to edit_voucher_path(voucher), notice: "添付を消しました"
+  rescue ArgumentError => e
+    redirect_to edit_voucher_path(voucher), alert: e.message
+  end
+
+  private
+
+  def audit_scope = "vouchers"
 end

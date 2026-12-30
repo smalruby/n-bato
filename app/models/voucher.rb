@@ -44,6 +44,31 @@ class Voucher < ApplicationRecord
 
   def advance_status! = update!(status: derived_status)
 
+  # AI の作業がこの時間より長いときは、途中で止まった(サーバーの入れ替えなど)とみなして、頼み直せるようにする。
+  # 画面の待つ表示が止まる時間(5 分)と同じ。
+  PROPOSING_LIMIT = 5.minutes
+
+  # AI に仕訳の提案を頼む。ジョブが始まる前に画面が出ても待つ表示が出るように、先に「AI が作業中」にする(#139)
+  def request_proposal!
+    update!(status: "proposing", ai_error: nil)
+    touch # 頼み直しのとき、待ち始めた時刻を新しくする
+    ProposeJournalEntriesJob.perform_later(self)
+  end
+
+  def proposing? = status == "proposing"
+  def proposing_stalled? = proposing? && updated_at < PROPOSING_LIMIT.ago
+  def proposal_requestable? = !status.in?(%w[booked proposing]) || proposing_stalled?
+
+  # 添付を 1 件消す(間違えて付けたとき)。証憑の中身(ファイルか説明)が無くなるときと、記帳したあとは消さない。
+  def remove_file!(file)
+    raise ArgumentError, "記帳した証憑の添付は、記録として残すので消せません" if status == "booked"
+    raise ArgumentError, "説明が無いので、最後の添付は消せません。先に説明を書くか、正しい添付を足してください" if files.one? && description.blank?
+
+    Audit.final!("証憑 ##{id} の添付を消した(#{file.filename})")
+    Audit.current_operation # 添付は操作履歴の変更に残らないので、操作だけを残す
+    file.purge_later
+  end
+
   private
 
   def files_must_be_supported
