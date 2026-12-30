@@ -128,8 +128,8 @@ module Demo
       Department.where(code: DEPARTMENTS.keys).find_each { it.update!(full_name: DEPARTMENTS.fetch(it.code).last) }
       OpeningBalance.create!(fiscal_year: first_year, account: account(first_year, 100), amount: 30_000)
       OpeningBalance.create!(fiscal_year: first_year, account: account(first_year, 106), amount: 150_000)
-      FiscalPeriod.for(first_year).close!(by: user, on: Date.new(first_year + 1, 5, 20))
-      FiscalPeriod.for(first_year + 1).close!(by: user, on: Date.new(first_year + 2, 5, 20))
+      FiscalPeriod::Closing.close!(FiscalPeriod.for(first_year), by: user, on: Date.new(first_year + 1, 5, 20))
+      FiscalPeriod::Closing.close!(FiscalPeriod.for(first_year + 1), by: user, on: Date.new(first_year + 2, 5, 20))
 
       manual_entries.each do |date, debit, credit, amount, summary, dept|
         JournalEntry.create!(entry_date: date, amount:, debit_account: account(year, debit), credit_account: account(year, credit),

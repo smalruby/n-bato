@@ -31,7 +31,9 @@ n-bato のすべてのモデルの、和名・英名・分類・日時の列を�
 | Consent | 同意 | E | 1 人の 1 つの決議への同意 | 決議と人が同じ(取り消していないものは 1 つ) | 書面決議の同意。取り消しても消さない(docs/adr/0038) | consented_on | 済 |
 | Consent::Cancellation | 同意の取消 | E | 1 つの同意の取消 | 同意が同じ(1 つに 1 つ) | 打ち間違いのときは取り消して記録し直す。取り消した同意は成立に数えない | cancelled_at | 済 |
 | Department | 部門 | R | 年度ごとの部門 1 つ | 年度と部門コードが同じ | 事業①〜⑨・管理 | — | 待 |
-| FiscalPeriod | 年度 | R | 4/1〜3/31 の 1 年 | 開始年が同じ | 事業年度 | 締めた日(「年度を締める」イベントへ分ける) | 待 |
+| FiscalPeriod | 年度 | R | 4/1〜3/31 の 1 年 | 開始年が同じ | 事業年度。締めたかは、解いていない締めがあるかで決まる(docs/adr/0043) | — | 済 |
+| FiscalPeriod::Closing | 年度の締め | E | 年度の 1 回の締め | — | 締めた日(closed_on)と締めた人。解いて締め直すと、もう 1 つ足す(docs/adr/0043) | closed_at(中身の日付: closed_on) | 済 |
+| FiscalPeriod::Reopening | 年度の締めを解いた | E | 1 つの締めを解いた | 締めが同じ(1 つに 1 つ) | 理由と解いた人。締めの記録は消さない | reopened_at | 済 |
 | IncomingRequest | 依頼 | LE | 外から届いた 1 つの依頼 | — | メール・郵便などの依頼。いまの状態(status・resolved_on)は「解決にした」から決まる(docs/adr/0034) | received_on(届いた日)・due_on(期限)は中身の日付 | 済 |
 | IncomingRequest::Settlement | 依頼の解決 | E | 1 つの依頼の解決 | 依頼が同じ(1 つに 1 つ) | やることが全部済んで解決にした(済んでいなくても解決にするときは force)。元に戻せる | settled_on | 済 |
 | IncomingRequestMessage | 依頼の対話の発言 | E | 1 回の発言 | — | 人・AI の発言。人の発言は送るまで下書き(下書きだけは消せる。docs/adr/0034) | written_at | 済 |
@@ -134,6 +136,8 @@ n-bato のすべてのモデルの、和名・英名・分類・日時の列を�
 | ログインのしかた | Passkey | |
 | 手続き(この手順を済みにする・対象外にする・済みを取り消す) | ProcedureStep::StatusChange.change! | final の手順は元に戻せない。ほかは元に戻せる。同じ状態なら何もしない |
 | 手続きを始める | ProcedureRun.start! | もう始めてあれば、その手続き |
+| この年度を締める・締め直す(手続き・会計の年度の画面) | FiscalPeriod::Closing.close! | 元に戻せない操作。次の年度の期首残高を作り直す |
+| 締めを解く(会計の年度の画面) | FiscalPeriod::Reopening.reopen! | 元に戻せない操作(理由が要る)。手順「この年度を締める」は「締め直しが要る」に戻る |
 | 事業報告の 総会で承認した日・提出した日・公告した日 | AnnualReport::Milestone.record! | 手順を済みにしたとき・決議の反映でも記録する。締めた年度を直すと「出し直しが要る」(automatic) |
 | 同意を記録・取り消す | Consent.record!・Consent::Cancellation.cancel! | 取り消しても同意の記録は残る。成立に数えるのは Resolution#consents(取り消していないもの) |
 | 記録に反映する(決議の議案) | ResolutionItem::Application.apply! | 元に戻せない操作 |
@@ -164,6 +168,8 @@ erDiagram
   Account ||--o{ JournalEntry : "借方・貸方"
   Department ||--o{ JournalEntry : "借方・貸方の部門"
   FiscalPeriod ||--o{ JournalEntry : "年度"
+  FiscalPeriod ||--o{ "FiscalPeriod::Closing" : "締める"
+  "FiscalPeriod::Closing" ||--o| "FiscalPeriod::Reopening" : "締めを解く"
   SiwakeImport ||--o{ JournalEntry : "取り込んだ仕訳"
 ```
 

@@ -23,7 +23,7 @@ class PersonYearsTest < ActionDispatch::IntegrationTest
   end
 
   test "締めた年度の記録は理由を書かないと直せない" do
-    FiscalPeriod.for(2024).update!(closed_on: Date.current)
+    mark_closed(2024)
     get people_path(year: 2024)
     patch person_path(@person), params: {person: {phone: "000-0000-0009"}}
     assert_response :unprocessable_entity

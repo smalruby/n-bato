@@ -45,6 +45,7 @@ class ProcedureStep < ApplicationRecord
   def run = procedure_run
 
   def status
+    return closing_status if closes_year?
     return self[:status] if self[:status].in?(%w[done skipped])
     return "skipped" if definition.only_when && !applicable?
     return "done" if done_by_record?
@@ -54,7 +55,15 @@ class ProcedureStep < ApplicationRecord
     started? ? "current" : "todo"
   end
 
-  def status_label = STATUS_LABELS.fetch(status)
+  def status_label = needs_reclosing? ? "締め直しが要る" : STATUS_LABELS.fetch(status)
+
+  # 年度を締める手順。済みかは、手順の記録ではなく、いまの年度の締めから決める(docs/adr/0043)
+  def closes_year? = definition.effect == "close_year"
+  # 締めを解いたままで、もう一度締める必要があるか
+  def needs_reclosing? = closes_year? && period_to_close&.reopened? || false
+  def period_to_close = FiscalPeriod.for(run.period)
+  # 画面に出す済んだ日(年度を締める手順は、いまの締めの日)
+  def done_on = closes_year? ? period_to_close&.closed_on : completed_on
   def started? = checks.present? || note.present?
 
   # 確かめること(定義の checks)と、相手の返事を待つもの(waits・waits_from)
@@ -89,7 +98,6 @@ class ProcedureStep < ApplicationRecord
     when "approved" then report&.approved_on.present?
     when "submitted" then report&.submitted_on.present?
     when "bs_published" then report&.bs_published_on.present?
-    when "close_year" then FiscalPeriod.for(run.period)&.closed? || false
     when "resubmitted" then report&.resubmitted_on.present? && report.resubmit_needed_on.present? && report.resubmitted_on >= report.resubmit_needed_on
     else false
     end
@@ -106,7 +114,7 @@ class ProcedureStep < ApplicationRecord
       return BlockedReason.new(title: "まだ済みにできません", reason: "この手順は事業報告に日付を記録するので、先に事業報告が要ります。",
         what: "#{run.period}年度の事業報告がまだありません", alternative: "代わりに: 事業報告・提出の画面で、この年度の事業報告を作ってください。")
     end
-    close_year_blocked_reason if definition.effect == "close_year"
+    close_year_blocked_reason if closes_year?
   end
 
   # 済みにできないときの理由の文(運用のスクリプトなどで使う。中身は complete_blocked_reason)
@@ -114,9 +122,9 @@ class ProcedureStep < ApplicationRecord
 
   # 済みを取り消せないときの理由(BlockedReason)。取り消せる・取り消すものが無いなら nil。
   def reopen_blocked_reason
-    if self[:status] == "done" && definition.final?
+    if self[:status] == "done" && definition.final? && !needs_reclosing?
       BlockedReason.new(title: "この手順は取り消せません", reason: "提出・届出・登記・年度の締めなどを記録した手順は、元に戻せない操作なので、済みを取り消せません。",
-        what: "#{completed_on&.strftime("%Y/%m/%d")} に済みにしました(#{definition.final_label || definition.title})",
+        what: "#{done_on&.strftime("%Y/%m/%d")} に済みにしました(#{definition.final_label || definition.title})",
         alternative: REOPEN_INSTEAD[definition.effect])
     elsif self[:status] == "open" && status == "done"
       BlockedReason.new(title: "この手順は取り消せません", reason: "ほかの記録(事業報告の日付・年度の締め)から済んだと分かった手順なので、ここでは取り消せません。",
@@ -142,19 +150,16 @@ class ProcedureStep < ApplicationRecord
 
   private
 
-  def close_year_blocked_reason
-    period = FiscalPeriod.for(run.period)
-    unless period
-      return BlockedReason.new(title: "まだ締められません", reason: "年度を締めるには、その年度の記録(科目・仕訳)が要ります。", what: "#{run.period}年度の記録がありません")
-    end
-    unless run.annual_report&.submitted_on
-      return BlockedReason.new(title: "まだ締められません", reason: "年度を締めるのは、事業報告書等を所轄庁に提出したあとです。", what: "提出した日がまだ記録されていません",
-        alternative: "代わりに: 先に「提出した日を記録する」の手順を済ませてください。")
-    end
-    return unless period.previous && !period.previous.closed?
+  def closing_status
+    return "done" if period_to_close&.closed?
 
-    BlockedReason.new(title: "まだ締められません", reason: "年度は古い順に締めます。", what: "#{period.previous.label}をまだ締めていません",
-      alternative: "代わりに: 先に#{period.previous.label}を締めてください。")
+    (needs_reclosing? || started?) ? "current" : "todo"
+  end
+
+  def close_year_blocked_reason
+    return period_to_close.close_blocked_reason if period_to_close
+
+    BlockedReason.new(title: "まだ締められません", reason: "年度を締めるには、その年度の記録(科目・仕訳)が要ります。", what: "#{run.period}年度の記録がありません")
   end
 
   # 保存する状態は、状態の変化からだけ書く(作るときは open)。元に戻す・やり直すは検証を通さずに書くので止めない。

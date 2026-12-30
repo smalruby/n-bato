@@ -2,15 +2,27 @@
 <% if period %>
   <div class="card mb-4" style="display:grid;gap:6px">
     <div><b>この年度の状態: <%= period.state_label %></b>
-      <% if period.closed? %>(<%= l period.closed_on %><%= " #{period.closed_by.name}" if period.closed_by&.name.present? %>に締めた)<% end %></div>
+      <% if period.closed? %>(<%= l period.closed_on %><%= " #{period.closing.closer.name}" if period.closing.closer&.name.present? %>に締めた)<% end %></div>
     <% if period.closed? && (blocked = period.reopen_blocked_reason) %>
       <div><%= disabled_action "締めを解く", blocked %></div>
     <% elsif period.closed? %>
-      <%= form_with url: reopen_fiscal_period_path(period.year), style: "display:flex;flex-wrap:wrap;gap:4px;align-items:center",
+      <%= form_with url: fiscal_period_reopening_path(period.year), style: "display:flex;flex-wrap:wrap;gap:4px;align-items:center",
             data: { controller: "confirm-twice", action: "submit->confirm-twice#check" } do |f| %>
         <input type="text" name="reason" required data-no-reason-default placeholder="締めを解く理由" aria-label="締めを解く理由" class="nb-input" style="width:240px;border-color:var(--grid-line-strong)">
         <%= f.button "締めを解く", class: "nb-btn nb-btn--danger", data: { confirm_twice_target: "button", armed_label: "もう一度押すと締めを解きます" } %>
         <span class="nb-btn-note">直したら、もう一度締めてください。新しい年度が締めてあるときは解けません。</span>
+      <% end %>
+    <% elsif period.reopened? %>
+      <% reopening = period.last_reopening %>
+      <p class="nb-flash nb-flash--alert" style="margin:0" role="note"><b>締め直しが要ります。</b><%= l reopening.reopened_at.to_date %><%= " #{reopening.reopener.name}" if reopening.reopener&.name.present? %>が締めを解きました(理由: <%= reopening.reason %>)。直し終わったら、もう一度締めてください。</p>
+      <% if (blocked = period.close_blocked_reason) %>
+        <div><%= disabled_action "この年度を締め直す", blocked %></div>
+      <% else %>
+        <%= form_with url: fiscal_period_closing_path(period.year), style: "display:flex;flex-wrap:wrap;gap:4px;align-items:center",
+              data: { controller: "confirm-twice", action: "submit->confirm-twice#check" } do |f| %>
+          <%= f.button "この年度を締め直す", class: "nb-btn nb-btn--danger", data: { confirm_twice_target: "button", armed_label: "もう一度押すと締め直します" } %>
+          <span class="nb-btn-note">次の年度の期首の残高を、この年度の期末の残高で作り直します。</span>
+        <% end %>
       <% end %>
     <% else %>
       <% run = ProcedureRun.find_by(kind: "annual_report", period: period.year) %>

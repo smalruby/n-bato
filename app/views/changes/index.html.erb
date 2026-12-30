@@ -4,9 +4,9 @@
   <div style="display:flex;flex-direction:column;flex:1;min-height:0">
     <div class="nb-toolbar">
       <b><%= @period&.label %>の変更</b>
-      <% if @period&.closed_on %>
+      <% if @first_closing %>
         <% if @after_close %>
-          <span class="nb-tag nb-tag--soon"><%= icon(:filter, size: :sm) %>締めたあと(<%= l @period.closed_on %>〜)の変更だけ</span>
+          <span class="nb-tag nb-tag--soon"><%= icon(:filter, size: :sm) %>締めたあと(<%= l @first_closing.closed_on %>〜)の変更だけ</span>
           <%= link_to "すべての変更", changes_path, class: "nb-btn" %>
         <% else %>
           <%= link_to changes_path(after_close: 1), class: "nb-btn" do %><%= icon(:closed) %>締めたあとの変更だけ<% end %>

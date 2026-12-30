@@ -7,6 +7,7 @@
     <%# 科目・部門の選択肢は、提案の日付の年度のものにする(年度ごとに科目の行が違うため)。 %>
     <% accounts = Account.in_year(year).ordered.map { [it.to_s, it.id] } %>
     <% departments = Department.in_year(year).ordered.map { [it.long_name, it.id] } %>
+    <% year_closed = FiscalPeriod.for(year)&.closed? %>
     <% complete = entry.debit_account && entry.credit_account %>
     <p class="nb-voucher-headline"><%= entry_headline(entry) %></p>
     <dl class="nb-voucher-facts">
@@ -17,7 +18,10 @@
     </dl>
     <% if (warning = entry_department_warning(entry)) %><p class="nb-flash nb-flash--alert"><%= warning %></p><% end %>
     <% if complete %>
-      <%= button_to "記帳する", journal_proposal_approval_path(p), class: "nb-btn nb-btn--primary" %>
+      <%= form_with url: journal_proposal_approval_path(p), class: "nb-voucher-more" do %>
+        <%= render "vouchers/closed_year_reason", id: dom_id(p, :reason), required: true, year: year if year_closed %>
+        <div><button class="nb-btn nb-btn--primary">記帳する</button></div>
+      <% end %>
     <% else %>
       <p class="nb-flash nb-flash--alert"><%= year %>年度に使う科目が見つかりません。下で科目を選んでください。</p>
     <% end %>
@@ -38,6 +42,7 @@
         </div>
         <div><%= f.label :summary, "摘要" %><%= f.text_field :summary %></div>
         <div><%= f.label :sub_summary, "補助摘要" %><%= f.text_field :sub_summary %></div>
+        <%= render "vouchers/closed_year_reason", id: dom_id(p, :edited_reason), required: false, year: year %>
         <div><button class="nb-btn nb-btn--primary">この内容で記帳する</button></div>
       <% end %>
       <%= button_to "この提案を却下する", journal_proposal_rejection_path(p), class: "nb-btn nb-btn--danger", form: { data: { controller: "confirm-twice", action: "submit->confirm-twice#check" } }, data: { confirm_twice_target: "button", armed_label: "もう一度押すと却下します(元に戻せません)" } %>

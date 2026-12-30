@@ -92,8 +92,8 @@ class AccountingScreensTest < ActionDispatch::IntegrationTest
     assert_not JournalEntry.exists?(e.id)
 
     e = entry
-    FiscalPeriod.for(2023).close!
-    FiscalPeriod.for(2024).close!
+    FiscalPeriod::Closing.close!(FiscalPeriod.for(2023))
+    FiscalPeriod::Closing.close!(FiscalPeriod.for(2024))
     delete journal_entry_path(e)
     assert_match "締めた年度です", flash[:alert]
     assert JournalEntry.exists?(e.id)

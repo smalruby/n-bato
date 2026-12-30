@@ -11,11 +11,14 @@ class Vouchers::ManualEntriesController < ApplicationController
   end
 
   def create
+    return redirect_to(@voucher, alert: "この証憑はもう記帳してあります") if @voucher.booked?
+
     @entry = JournalEntry.new(entry_params)
-    entry = @voucher.book_manually!(by: Current.user, **entry_params.to_h.symbolize_keys).journal_entry
+    entry = @voucher.book_manually!(by: Current.user, reason: params[:reason], **entry_params.to_h.symbolize_keys).journal_entry
     redirect_to @voucher, notice: "記帳しました(伝票 #{entry.slip_number})"
   rescue ArgumentError => e
-    redirect_to @voucher, alert: e.message
+    @errors = [e.message]
+    render :new, status: :unprocessable_content
   rescue ActiveRecord::RecordInvalid => e
     @errors = e.record.errors.full_messages
     render :new, status: :unprocessable_content

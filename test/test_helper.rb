@@ -20,6 +20,11 @@ module ActiveSupport
 
     # Add more helper methods to be used by all tests here...
 
+    # 年度を締めた形にする(期首の残高を作り直さない。締めの中身を試すテストは FiscalPeriod::Closing.close! を使う)
+    def mark_closed(*years, on: Date.current, at: Time.current)
+      FiscalPeriod.where(year: years).reject(&:closed?).each { FiscalPeriod::Closing.create!(fiscal_period: it, closed_on: on, closed_at: at) }
+    end
+
     # 事業報告を作り、承認・提出などの日付を節目のイベントで入れる(docs/adr/0038)。操作履歴には残さない(テストの準備)
     def create_annual_report!(fiscal_year, **dates)
       Audit.without do

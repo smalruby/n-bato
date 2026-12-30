@@ -1,9 +1,13 @@
 # 年度の状態(デザインシステム「年度」)。
-# - 締めた(closed_on あり): 直すには理由を書く。
+# 締めた・締めを解いたはイベント(FiscalPeriod::Closing・Reopening。docs/adr/0043)。いまの状態は、解いていない締めがあるかで決まる(列は持たない)。
+# - 締めた(解いていない締めがある): 直すには理由を書く。
 # - 締める前: ふつうに直せる。
 # - 仮: 前の年度を締める前の次の年度。仕訳は入れられるが、期首の残高などは前の年度を締めると決まる。
 class FiscalPeriod < ApplicationRecord
-  belongs_to :closed_by, class_name: "User", optional: true
+  has_many :closings, -> { order(:id) }, class_name: "FiscalPeriod::Closing", dependent: :restrict_with_error
+  has_many :reopenings, through: :closings, source: :reopening
+  # いま効いている締め(解いていないもの)。締めていなければ nil
+  has_one :closing, -> { active }, class_name: "FiscalPeriod::Closing"
   validates :year, presence: true, uniqueness: true
 
   scope :ordered, -> { order(:year) }
@@ -26,6 +30,7 @@ class FiscalPeriod < ApplicationRecord
   def self.start_next!(by: Current.user)
     transaction do
       prev = latest
+      Audit.final!("#{next_year}年度を始めた")
       period = create!(year: next_year, note: "#{Date.current} に#{by&.name.presence || "人"}が始めた")
       period.ensure_dataset!
       Person.includes(:person_years).find_each do |person|
@@ -40,14 +45,16 @@ class FiscalPeriod < ApplicationRecord
     end
   end
 
-  # 年度を締める。締めたときのデータがその年度の正。次の年度の期首の残高を、この年度の期末の残高で作り直す。
-  def close!(by: Current.user, on: Date.current)
-    raise ArgumentError, "#{previous.label}を先に締めてください" if previous && !previous.closed?
-
-    transaction do
-      update!(closed_on: on, closed_by: by, closed_at: Time.current)
-      rebuild_next_opening_balances!
+  # 締められないときの理由(BlockedReason)。締められるなら nil。手続きの手順と、会計(年度)の締め直しで使う。
+  def close_blocked_reason
+    unless AnnualReport.find_by(fiscal_year: year)&.submitted_on
+      return BlockedReason.new(title: "まだ締められません", reason: "年度を締めるのは、事業報告書等を所轄庁に提出したあとです。", what: "提出した日がまだ記録されていません",
+        alternative: "代わりに: 先に「提出した日を記録する」の手順を済ませてください。")
     end
+    return unless previous && !previous.closed?
+
+    BlockedReason.new(title: "まだ締められません", reason: "年度は古い順に締めます。", what: "#{previous.label}をまだ締めていません",
+      alternative: "代わりに: 先に#{previous.label}を締めてください。")
   end
 
   # 締めを解けないときの理由(BlockedReason)。解ける・締めていないなら nil。
@@ -66,15 +73,7 @@ class FiscalPeriod < ApplicationRecord
       what: "#{previous.label}をまだ締めていません", alternative: "代わりに: 手続き「事業報告書等の提出」で#{previous.label}を締めてください。")
   end
 
-  # 締めを解く(理由を書く。変更の記録に残る)
-  def reopen!(reason:)
-    raise ArgumentError, "理由を書いてください" if reason.to_s.strip.empty?
-    raise ArgumentError, reopen_blocked_reason.message if reopen_blocked_reason
-
-    Audit.reason!(reason)
-    update!(closed_on: nil, closed_by: nil, closed_at: nil)
-  end
-
+  # 次の年度の期首の残高を、この年度の期末の残高で作り直す(締めたとき)
   def rebuild_next_opening_balances!
     return unless self.class.for(year + 1)
 
@@ -125,6 +124,16 @@ class FiscalPeriod < ApplicationRecord
     Department.copy_year!(prev, year) unless Department.in_year(year).exists?
   end
 
+  # 締めた年度の記録を足す・直すときに、理由を操作履歴に残す。締めた年度でなければ何もしない。理由が無ければ断る
+  def self.require_reason!(year, reason, what)
+    period = self.for(year)
+    return unless period&.closed?
+    raise ArgumentError, "#{period.label}は締めた年度です。#{what}理由を書いてください" if reason.to_s.strip.empty?
+
+    Audit.reason!(reason.to_s.strip)
+    changed_after_close!(year)
+  end
+
   # その日付の年度。始めていない・締めた年度なら断る(返金・引き出しの記帳)
   def self.open_year_for!(date)
     year = FiscalYear.for(date).year
@@ -143,7 +152,19 @@ class FiscalPeriod < ApplicationRecord
     period.state
   end
 
-  def closed? = closed_on.present?
+  def closed? = closing.present?
+  def closed_on = closing&.closed_on
+  def last_reopening = reopenings.max_by(&:id)
+  # 締めを解いたままか(締め直しが要る)
+  def reopened? = !closed? && last_reopening.present?
+
+  # その日時より後に、この年度の会計か、会員・役員・法人情報の記録が変わったか(締め直すときに、出し直しの印を付けるかを決める)
+  FILED_RECORDS = %w[JournalEntry OpeningBalance Account Department PersonYear Membership OfficerTerm OrganizationYear].freeze
+  def changed_since?(time)
+    AuditChange.in_fiscal_year(year).where(auditable_type: FILED_RECORDS, created_at: time..).exists? ||
+      JournalEntry::Cancellation.joins(:journal_entry).where(journal_entries: {fiscal_year: year}, cancelled_at: time..).exists?
+  end
+
   def previous = self.class.for(year - 1)
   def provisional? = !closed? && previous.present? && !previous.closed?
 

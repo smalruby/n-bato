@@ -80,7 +80,7 @@ class SheetAndProcedureTest < ActionDispatch::IntegrationTest
   end
 
   test "締めた年度の仕訳は、理由を書かないと直せず、理由は変更の記録に残る" do
-    FiscalPeriod.for(2024).update!(closed_on: Date.current)
+    mark_closed(2024)
     patch journal_entry_path(@entry, format: :json), params: {journal_entry: {amount: "1,500"}, sheet_year: 2024, undo_scope: "journal_entries"}
     assert_response :conflict
     assert_equal "reason_required", response.parsed_body["code"]

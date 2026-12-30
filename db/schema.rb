@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "code", null: false
     t.string "name", null: false
@@ -274,15 +274,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_090000) do
     t.index ["kind"], name: "index_filing_destinations_on_kind"
   end
 
+  create_table "fiscal_period_closings", force: :cascade do |t|
+    t.integer "fiscal_period_id", null: false
+    t.integer "closer_id"
+    t.date "closed_on", null: false
+    t.datetime "closed_at", null: false
+    t.index ["closer_id"], name: "index_fiscal_period_closings_on_closer_id"
+    t.index ["fiscal_period_id"], name: "index_fiscal_period_closings_on_fiscal_period_id"
+  end
+
+  create_table "fiscal_period_reopenings", force: :cascade do |t|
+    t.integer "closing_id", null: false
+    t.integer "reopener_id"
+    t.text "reason", null: false
+    t.datetime "reopened_at", null: false
+    t.index ["closing_id"], name: "index_fiscal_period_reopenings_on_closing_id", unique: true
+    t.index ["reopener_id"], name: "index_fiscal_period_reopenings_on_reopener_id"
+  end
+
   create_table "fiscal_periods", force: :cascade do |t|
     t.integer "year", null: false
-    t.date "closed_on"
-    t.integer "closed_by_id"
     t.text "note"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.datetime "closed_at"
-    t.index ["closed_by_id"], name: "index_fiscal_periods_on_closed_by_id"
     t.index ["year"], name: "index_fiscal_periods_on_year", unique: true
   end
 
@@ -1036,7 +1050,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_090000) do
   add_foreign_key "filing_destination_confirmations", "filing_destinations"
   add_foreign_key "filing_destination_confirmations", "users", column: "confirmed_by_id"
   add_foreign_key "filing_destination_searches", "users", column: "requested_by_id"
-  add_foreign_key "fiscal_periods", "users", column: "closed_by_id"
+  add_foreign_key "fiscal_period_closings", "fiscal_periods"
+  add_foreign_key "fiscal_period_closings", "users", column: "closer_id"
+  add_foreign_key "fiscal_period_reopenings", "fiscal_period_closings", column: "closing_id"
+  add_foreign_key "fiscal_period_reopenings", "users", column: "reopener_id"
   add_foreign_key "incoming_request_message_adoptions", "incoming_request_messages", column: "message_id"
   add_foreign_key "incoming_request_message_adoptions", "users", column: "adopted_by_id"
   add_foreign_key "incoming_request_message_deliveries", "incoming_request_messages", column: "message_id"

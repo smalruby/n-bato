@@ -65,7 +65,7 @@ class Voucher::ReimbursementTest < ActiveSupport::TestCase
 
   test "始めていない年度・締めた年度には記帳しない。科目が無いときも理由を出す" do
     entry = booked
-    FiscalPeriod.for(2025).update_columns(closed_on: Date.current)
+    mark_closed(2025)
     assert_raises(ArgumentError) { reimburse([entry]) }.then { assert_match "締めた年度", it.message }
     travel_to Date.new(2031, 5, 1)
     assert_raises(ArgumentError) { reimburse([entry]) }.then { assert_match "まだ始めていません", it.message }
