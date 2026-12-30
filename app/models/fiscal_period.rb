@@ -46,8 +46,9 @@ class FiscalPeriod < ApplicationRecord
   end
 
   # 締められないときの理由(BlockedReason)。締められるなら nil。手続きの手順と、会計(年度)の締め直しで使う。
+  # 一度締めた年度の締め直しでは、提出の記録を求めない(導入時に締めた古い年度には、提出の記録が無いため)。
   def close_blocked_reason
-    unless AnnualReport.find_by(fiscal_year: year)&.submitted_on
+    unless reopened? || AnnualReport.find_by(fiscal_year: year)&.submitted_on
       return BlockedReason.new(title: "まだ締められません", reason: "年度を締めるのは、事業報告書等を所轄庁に提出したあとです。", what: "提出した日がまだ記録されていません",
         alternative: "代わりに: 先に「提出した日を記録する」の手順を済ませてください。")
     end

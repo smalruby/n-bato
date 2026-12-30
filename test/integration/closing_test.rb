@@ -111,6 +111,16 @@ class ClosingTest < ActionDispatch::IntegrationTest
     assert_not FiscalPeriod.for(2024).closed?
   end
 
+  test "提出の記録が無いまま締めてあった年度(導入時の記録)も、解いたあとに締め直せる" do
+    mark_closed(2024)
+    post fiscal_period_reopening_path(2024), params: {reason: "架空の誤り"}
+    assert_nil @report.reload.submitted_on
+    assert_nil close_step.complete_blocked_reason
+    post fiscal_period_closing_path(2024)
+    assert FiscalPeriod.for(2024).closed?
+    assert_equal "done", close_step.status
+  end
+
   test "締めを解いている間の変更も、「締めたあとの変更」に出る" do
     submit_close_and_reopen
     JournalEntry.find_by!(fiscal_year: 2024).update!(amount: 5000)
