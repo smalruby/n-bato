@@ -76,6 +76,27 @@ class Bookkeeper::ProposalGeneratorTest < ActiveSupport::TestCase
     assert_equal "error", @voucher.reload.status
   end
 
+  test "立替なら指示に書き、返金の仕訳は外し、読んだ日付と金額を空の欄に入れる" do
+    Account.create!(fiscal_year: 2025, code: 305, name: "未  払  金")
+    @voucher.update!(issued_on: nil, payment_method: "reimbursement", payer: Person.create!(name: "見本太郎"), department_code: 113)
+    client = FakeClient.new(response([entry(credit_account_code: 305), entry(debit_account_code: 305, debit_department_code: 0)]))
+    proposals = Bookkeeper::ProposalGenerator.new(@voucher, client:).call
+    assert_equal 1, proposals.size
+    assert_equal [Date.new(2025, 6, 1), 1980], [@voucher.issued_on, @voucher.amount]
+    assert_match "立替の返金", @voucher.ai_questions
+    text = client.calls.first[:content].last[:text]
+    assert_match "支払い方(人が入力): 立替", text
+    assert_no_match "見本太郎", text # 名前は送らない
+    assert_match "部門(人が決めた", text
+    assert_match "法人の現金・預金はまだ動いていない", client.calls.first[:system]
+  end
+
+  test "人が入れた日付と金額は、AI の答えで書き換えない" do
+    @voucher.update!(amount: 2000, payment_method: "cash")
+    Bookkeeper::ProposalGenerator.new(@voucher, client: FakeClient.new(response([entry]))).call
+    assert_equal 2000, @voucher.reload.amount
+  end
+
   test "想定外の例外でも、AI が作業中のまま残さない" do
     client = FakeClient.new(error: TypeError.new("想定外"))
     assert_raises(TypeError) { Bookkeeper::ProposalGenerator.new(@voucher, client:).call }

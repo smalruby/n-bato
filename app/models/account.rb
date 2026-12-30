@@ -80,6 +80,10 @@ class Account < ApplicationRecord
   # 会計王の科目名は桁合わせの空白を含む("現      金")。表示用には取り除く。
   def self.display_name_for(name) = name.to_s.gsub(/[[:space:]]/, "")
 
+  # 年度の科目を、桁合わせの空白を除いた名前で探す(コードは法人が変えられるため、名前で探す)
+  def self.named(name, year) = in_year(year).ordered.find { it.display_name == name }
+  def self.named!(name, year) = named(name, year) || raise(ArgumentError, "#{year}年度の科目に「#{name}」がありません。科目と部門の画面で確かめてください")
+
   def display_name = self.class.display_name_for(name)
   def category_label = CATEGORIES[category]
   def balance_sheet? = BALANCE_SHEET.include?(category)

@@ -37,6 +37,8 @@ ja:
       opening_balance: 期首残高
       balance_check: 残高の照合
       voucher: 証憑
+      voucher/reimbursement: 立替の返金
+      voucher/reimbursement_item: 返金に入れた立替
       journal_proposal: 仕訳の提案
       journal_proposal/approval: 提案の承認(記帳)
       journal_proposal/rejection: 提案の却下
@@ -95,7 +97,9 @@ ja:
         approved_at: 承認日時
       opening_balance: { fiscal_year: 年度, account_id: 科目, amount: 金額 }
       balance_check: { account_id: 科目, checked_on: 確認日, actual_amount: 実際の残高, note: メモ }
-      voucher: { kind: 種類, issued_on: 日付, description: 内容, amount: 金額, status: 状態, notes: メモ, files: ファイル }
+      voucher: { kind: 種類, issued_on: 日付, description: 内容, amount: 金額, status: 状態, notes: 補足, files: ファイル, payment_method: 支払い方, payer: 立て替えた人, payer_id: 立て替えた人, department_code: 部門 }
+      voucher/reimbursement: { person_id: 返した人, person: 返した人, journal_entry_id: 仕訳, payment_method: 返し方, reimbursed_on: 返した日 }
+      voucher/reimbursement_item: { reimbursement_id: 返金, journal_entry_id: 立替の仕訳 }
       journal_proposal: { status: 状態, entry_date: 日付, amount: 金額, summary: 摘要 }
       annual_report:
         fiscal_year: 年度

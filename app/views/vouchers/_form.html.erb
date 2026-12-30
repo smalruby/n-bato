@@ -1,19 +1,52 @@
-<%= form_with model: voucher, class: "card max-w-2xl" do |f| %>
-  <% if voucher.errors.any? %>
-    <ul class="mb-4 rounded bg-red-50 border border-red-200 px-4 py-2 text-red-900 text-sm">
-      <% voucher.errors.full_messages.each do |m| %><li><%= m %></li><% end %>
-    </ul>
-  <% end %>
-  <div class="grid md:grid-cols-3 gap-x-4">
-    <div class="field"><%= f.label :kind, "種類" %><%= f.select :kind, Voucher::KINDS.invert %></div>
-    <div class="field"><%= f.label :issued_on, "日付" %><%= f.date_field :issued_on %></div>
-    <div class="field"><%= f.label :amount, "金額（分かれば）" %><%= f.number_field :amount %></div>
+<%# 証憑の登録・編集(#140)。ほとんどが立替なので、写真と「何に使ったか」だけで登録できるようにし、ほかは「くわしく」に畳む %>
+<% ai = Bookkeeper::Client.configured? %>
+<% if voucher.errors.any? %><p class="nb-flash nb-flash--alert" role="alert"><%= voucher.errors.full_messages.join("、") %></p><% end %>
+<%= form_with model: voucher, class: "nb-voucher-form", data: { controller: "photo-shrink show-when", action: "submit->photo-shrink#guard" } do |f| %>
+  <div>
+    <%= f.label :files, voucher.persisted? ? "写真・PDF を足す(いくつでも)" : "レシートの写真(PDF でも。いくつでも)" %>
+    <%= f.file_field :files, multiple: true, include_hidden: false, accept: Voucher::ACCEPTED_TYPES.join(","), data: { photo_shrink_target: "input", action: "change->photo-shrink#shrink" } %>
+    <p class="nb-voucher-note" role="status" data-photo-shrink-target="status" hidden></p>
   </div>
-  <div class="field"><%= f.label :files, (voucher.persisted? ? "ファイルを足す（写真・PDF。複数可）" : "ファイル（写真・PDF。複数可）") %><%= f.file_field :files, multiple: true, include_hidden: false, accept: Voucher::ACCEPTED_TYPES.join(",") %></div>
-  <div class="field"><%= f.label :description, "説明（何の支払い・入金か。どの事業か）" %><%= f.text_area :description, rows: 3, placeholder: "例: 道場で使う HDMI ケーブルを現金で買った" %></div>
-  <div class="field"><%= f.label :notes, "補足" %><%= f.text_area :notes, rows: 2 %></div>
-  <% if voucher.new_record? && Bookkeeper::Client.configured? %>
-    <label class="flex items-center gap-2 mb-3 text-sm"><%= check_box_tag :propose, "1", true %> 登録したら AI に仕訳を提案してもらう</label>
+  <div>
+    <%= f.label :description, "何に使ったか(ひとことで)" %>
+    <%= f.text_area :description, rows: 2, placeholder: "例: 道場で使う HDMI ケーブル" %>
+  </div>
+  <% if voucher.booked? && voucher.payment_method.present? %>
+    <p class="nb-voucher-note">支払い方: <%= voucher.payment_label %>(記帳したので変えられません。変えるときは、仕訳を取り消してください)</p>
+  <% else %>
+    <div class="nb-voucher-pair">
+      <div>
+        <%= f.label :payment_method, "支払い方" %>
+        <%= f.select :payment_method, Voucher::PAYMENT_METHODS.invert, {}, data: { show_when_target: "source", action: "show-when#update" } %>
+      </div>
+      <div data-show-when-target="part" data-show-when-value="reimbursement">
+        <%= f.label :payer_id, "だれが立て替えたか" %>
+        <%= f.select :payer_id, payer_options, { include_blank: "(選んでください)" } %>
+        <% if voucher.new_record? && Current.user.person.nil? %>
+          <label class="nb-voucher-check"><%= check_box_tag :payer_is_me, "1", false %> これは私です(次から最初に選んでおく)</label>
+        <% end %>
+      </div>
+    </div>
   <% end %>
-  <div class="flex gap-2"><%= f.submit "保存", class: "btn" %><%= link_to "戻る", vouchers_path, class: "btn-secondary" %></div>
+  <%= tag.details(open: voucher.persisted? || voucher.errors.any? || !ai) do %>
+    <summary>くわしく<%= "(空のままでよい。日付と金額は AI が写真から読みます)" if ai && voucher.new_record? %></summary>
+    <div class="nb-voucher-more">
+      <div class="nb-voucher-pair">
+        <div><%= f.label :issued_on, "買った日・証憑の日付" %><%= f.date_field :issued_on %></div>
+        <div><%= f.label :amount, "金額(円)" %><%= f.number_field :amount, inputmode: "numeric" %></div>
+      </div>
+      <div class="nb-voucher-pair">
+        <div><%= f.label :department_code, "どの事業か" %><%= f.select :department_code, department_options, include_blank: ai ? "(AI に任せる)" : "(決めない)" %></div>
+        <div><%= f.label :kind, "種類" %><%= f.select :kind, Voucher::KINDS.invert %></div>
+      </div>
+      <div><%= f.label :notes, "補足(AI の確認事項への答えなど)" %><%= f.text_area :notes, rows: 2 %></div>
+    </div>
+  <% end %>
+  <% if voucher.new_record? && ai %>
+    <label class="nb-voucher-check"><%= check_box_tag :propose, "1", true %> 登録したら AI に仕訳を提案してもらう(写真と説明を Claude API に送ります)</label>
+  <% end %>
+  <div class="nb-voucher-actions">
+    <button class="nb-btn nb-btn--primary" data-photo-shrink-target="submit"><%= voucher.new_record? ? "登録する" : "更新する" %></button>
+    <%= link_to "戻る", voucher.new_record? ? vouchers_path : voucher_path(voucher), class: "nb-btn" %>
+  </div>
 <% end %>

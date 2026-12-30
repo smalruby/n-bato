@@ -41,6 +41,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     assert_selector "nav.nb-nav"
   end
 
+  # 立替の種に出てくる人(副理事長)の氏名
+  def vice = Person.find_by_current_name("見本二郎").name
+
   # ページ全体が横にはみ出していないか(はみ出した幅)
   def horizontal_overflow = evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
 end

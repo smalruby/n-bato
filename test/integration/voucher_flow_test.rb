@@ -21,7 +21,7 @@ class VoucherFlowTest < ActionDispatch::IntegrationTest
     )
     voucher.advance_status!
     get voucher_path(voucher)
-    assert_match "この内容で承認して記帳", response.body
+    assert_select "button", "この内容で記帳する"
 
     assert_difference -> { JournalEntry.count }, 1 do
       post journal_proposal_approval_path(proposal), params: {journal_proposal: {amount: 2080, sub_summary: "HDMI"}}

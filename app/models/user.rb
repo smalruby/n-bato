@@ -16,6 +16,7 @@ class User < ApplicationRecord
   def can_use?(r) = roles.include?(r.to_s)
 
   has_secure_password
+  belongs_to :person, optional: true # 名簿のだれか(立て替えた人の既定。#140)
   has_many :sessions, dependent: :destroy
   has_many :passkeys, dependent: :destroy
 

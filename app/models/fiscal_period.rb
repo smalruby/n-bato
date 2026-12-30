@@ -125,6 +125,15 @@ class FiscalPeriod < ApplicationRecord
     Department.copy_year!(prev, year) unless Department.in_year(year).exists?
   end
 
+  # その日付の年度。始めていない・締めた年度なら断る(返金・引き出しの記帳)
+  def self.open_year_for!(date)
+    year = FiscalYear.for(date).year
+    period = self.for(year) or raise ArgumentError, "#{year}年度はまだ始めていません。日付を直してください"
+    raise ArgumentError, "#{year}年度は締めた年度です。日付を直すか、年度の締めを解いてください" if period.closed?
+
+    year
+  end
+
   def self.for(year) = find_by(year:)
   def self.years = ordered.pluck(:year)
 

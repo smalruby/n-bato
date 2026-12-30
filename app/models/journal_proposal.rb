@@ -10,6 +10,8 @@ class JournalProposal < ApplicationRecord
   CONFIDENCES = {"high" => "高", "medium" => "中", "low" => "低"}.freeze
   ENTRY_FIELDS = %i[entry_date amount debit_account_id debit_department_id credit_account_id credit_department_id summary sub_summary].freeze
 
+  MANUAL = "人が入力".freeze # ai_model の値。人が証憑の画面で自分で入れたもの(Voucher#book_manually!)
+
   belongs_to :voucher
   belongs_to :debit_account, class_name: "Account"
   belongs_to :credit_account, class_name: "Account"
@@ -41,6 +43,13 @@ class JournalProposal < ApplicationRecord
     attrs = original.attributes.slice(*(ENTRY_FIELDS.map(&:to_s) + %w[rationale confidence])).symbolize_keys
     propose!(voucher: original.voucher, model: original.ai_model, at:, reproposed_from: original, **attrs)
   end
+
+  def manual? = ai_model == MANUAL
+
+  # 記帳するときの内容。提案に、人が証憑で決めたこと(支払い方・部門)を当てたもの。提案の行は書き換えない
+  def entry_attributes = voucher.apply_rules(attributes.slice(*ENTRY_FIELDS.map(&:to_s)))
+  # 画面に出す、まだ保存していない仕訳
+  def draft_entry = JournalEntry.new(entry_attributes)
 
   def status
     if approval then "approved"

@@ -1,0 +1,72 @@
+<%# 1 件の提案。確認待ちなら、普通の言葉で出して 1 回で記帳できるようにする。借方・貸方の欄は「直す」を押したときだけ出す(#140) %>
+<% voucher = p.voucher %>
+<section class="nb-voucher-card <%= "is-past" unless p.proposed? %>" id="<%= dom_id(p) %>">
+  <% if p.proposed? %>
+    <% entry = p.draft_entry %>
+    <% year = p.entry_date ? FiscalYear.for(p.entry_date).year : Current.working_year %>
+    <%# 科目・部門の選択肢は、提案の日付の年度のものにする(年度ごとに科目の行が違うため)。 %>
+    <% accounts = Account.in_year(year).ordered.map { [it.to_s, it.id] } %>
+    <% departments = Department.in_year(year).ordered.map { [it.long_name, it.id] } %>
+    <% complete = entry.debit_account && entry.credit_account %>
+    <p class="nb-voucher-headline"><%= entry_headline(entry) %></p>
+    <dl class="nb-voucher-facts">
+      <dt>何の費用・収入</dt><dd><%= entry_account_label(entry.debit_account, entry.debit_department) %></dd>
+      <dt>払い方</dt><dd><%= voucher.payment_label || "#{entry_account_label(entry.credit_account, entry.credit_department)} から" %></dd>
+      <dt>摘要</dt><dd><%= [entry.summary, entry.sub_summary].compact_blank.join(" / ") %></dd>
+      <dt>理由</dt><dd><%= p.rationale %><%= " (確からしさ: #{p.confidence_label})" unless p.manual? %></dd>
+    </dl>
+    <% if (warning = entry_department_warning(entry)) %><p class="nb-flash nb-flash--alert"><%= warning %></p><% end %>
+    <% if complete %>
+      <%= button_to "記帳する", journal_proposal_approval_path(p), class: "nb-btn nb-btn--primary" %>
+    <% else %>
+      <p class="nb-flash nb-flash--alert"><%= year %>年度に使う科目が見つかりません。下で科目を選んでください。</p>
+    <% end %>
+    <%= tag.details(open: !complete) do %>
+      <summary>直す</summary>
+      <%= form_with model: entry, scope: :journal_proposal, url: journal_proposal_approval_path(p), method: :post, class: "nb-voucher-more" do |f| %>
+        <div class="nb-voucher-pair">
+          <div><%= f.label :entry_date, "日付" %><%= f.date_field :entry_date %></div>
+          <div><%= f.label :amount, "金額" %><%= f.number_field :amount %></div>
+        </div>
+        <div class="nb-voucher-pair">
+          <div><%= f.label :debit_account_id, "借方" %><%= f.select :debit_account_id, accounts, { include_blank: "(選んでください)" }, required: true %></div>
+          <div><%= f.label :debit_department_id, "借方部門" %><%= f.select :debit_department_id, departments, include_blank: "（なし）" %></div>
+        </div>
+        <div class="nb-voucher-pair">
+          <div><%= f.label :credit_account_id, "貸方" %><%= f.select :credit_account_id, accounts, { include_blank: "(選んでください)" }, required: true %></div>
+          <div><%= f.label :credit_department_id, "貸方部門" %><%= f.select :credit_department_id, departments, include_blank: "（なし）" %></div>
+        </div>
+        <div><%= f.label :summary, "摘要" %><%= f.text_field :summary %></div>
+        <div><%= f.label :sub_summary, "補助摘要" %><%= f.text_field :sub_summary %></div>
+        <div><button class="nb-btn nb-btn--primary">この内容で記帳する</button></div>
+      <% end %>
+      <%= button_to "この提案を却下する", journal_proposal_rejection_path(p), class: "nb-btn nb-btn--danger", form: { data: { controller: "confirm-twice", action: "submit->confirm-twice#check" } }, data: { confirm_twice_target: "button", armed_label: "もう一度押すと却下します(元に戻せません)" } %>
+    <% end %>
+  <% else %>
+    <% entry = p.journal_entry || p %><%# 承認したものは、人が直した内容(できた仕訳)を出す %>
+    <p style="margin:0"><span class="nb-tag nb-tag--plain"><%= p.status_label %><%= "(仕訳は取消)" if p.journal_entry&.cancelled? %></span>
+      <b><%= entry_headline(entry) %></b></p>
+    <p style="margin:0">借方 <%= entry_account_label(entry.debit_account, entry.debit_department) %> / 貸方 <%= entry_account_label(entry.credit_account, entry.credit_department) %>
+      <% if p.journal_entry %>(<%= link_to "伝票 #{p.journal_entry.slip_number}", p.journal_entry, class: "underline" %>)<% end %></p>
+    <p class="nb-voucher-note">理由: <%= p.rationale %></p>
+    <% if p.journal_entry&.cancelled? %>
+      <% c = p.journal_entry.cancellation %>
+      <p style="margin:0"><span class="nb-cancelled-tag">取消</span> <%= c.cancelled_at.strftime("%Y/%m/%d") %> <%= c.canceller&.name.presence || "—" %>: <%= c.reason %></p>
+    <% elsif (repaid = p.journal_entry&.active_reimbursement) %>
+      <p style="margin:0"><span class="nb-tag nb-tag--done">返金済み</span> <%= repaid.reimbursed_on.strftime("%Y/%m/%d") %> <%= repaid.payment_label %>返した(<%= link_to "伝票 #{repaid.journal_entry.slip_number}", repaid.journal_entry, class: "underline" %>)</p>
+    <% elsif p.journal_entry %>
+      <% if voucher.reimbursement? && p.journal_entry.credit_account.display_name == Voucher::PAYABLE %>
+        <p style="margin:0"><span class="nb-tag nb-tag--soon">未返金</span> <%= voucher.payer.name %>さんにまだ返していません。<%= link_to "立替の返金へ", reimbursements_path, class: "underline" %></p>
+      <% elsif voucher.reimbursement? %>
+        <p class="nb-voucher-note">貸方が未払金でないので、立替の返金の一覧には出ません。返すときは、この仕訳を取り消して、貸方を未払金にして記帳し直してください。</p>
+      <% end %>
+      <% if p.journal_entry.cancellable? %>
+        <details>
+          <summary>この仕訳を取り消す</summary>
+          <%= render "journal_entries/cancel_form", entry: p.journal_entry, back_to: "voucher" %>
+          <p class="nb-voucher-note">取り消すと、同じ提案の内容で「確認待ち」の提案をもう一度出します。正しい科目を選んで承認し直してください。元に戻せません。</p>
+        </details>
+      <% end %>
+    <% end %>
+  <% end %>
+</section>

@@ -560,3 +560,38 @@ summary.nb-todoke-btn, a.nb-todoke-btn { display: flex; align-items: center; jus
 .nb-mail-form { display: grid; gap: var(--space-5); }
 .nb-mail-form fieldset { border: 1px solid var(--grid-line); padding: var(--space-4); }
 .nb-mail-text { white-space: pre-wrap; font-family: var(--font-ui); border: 1px solid var(--grid-line); background: var(--sheet); padding: var(--space-5); margin: 0; }
+
+/* 証憑と立替(#140)。写真を左、確かめる中身を右。狭い幅では縦に並べる */
+.nb-voucher-head { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-bottom: var(--space-4); }
+.nb-voucher-head .page-title { margin: 0; }
+.nb-voucher { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-5); align-items: start; margin-bottom: var(--space-5); }
+.nb-voucher-photo { display: grid; gap: var(--space-3); }
+.nb-voucher-photo img { max-width: 100%; max-height: 560px; border: 1px solid var(--grid-line); background: var(--sheet); }
+.nb-voucher-body { display: grid; gap: var(--space-4); }
+.nb-voucher-card { display: grid; gap: var(--space-3); border: 1px solid var(--grid-line); background: var(--sheet); border-radius: var(--radius-2); padding: var(--space-4) var(--space-5); }
+.nb-voucher-card.is-past { background: var(--sheet-alt); }
+.nb-voucher-headline { margin: 0; font-size: 16px; font-weight: 700; }
+.nb-voucher-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-4); margin: 0; }
+.nb-voucher-facts dt { color: var(--ink-muted); font-size: 12px; }
+.nb-voucher-facts dd { margin: 0; overflow-wrap: anywhere; }
+.nb-voucher-note { margin: 0; font-size: 12px; color: var(--ink-muted); }
+.nb-voucher-form { display: grid; gap: var(--space-4); max-width: 640px; border: 1px solid var(--grid-line); background: var(--sheet); border-radius: var(--radius-2); padding: var(--space-5); margin-bottom: var(--space-5); }
+.nb-voucher-more { display: grid; gap: var(--space-3); margin: var(--space-3) 0; }
+.nb-voucher-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-4); }
+.nb-voucher-pair > [hidden] { display: none; }
+.nb-voucher-form label, .nb-voucher-more label { display: block; font-size: 12px; color: var(--ink-muted); }
+.nb-voucher-form :is(input:not([type="checkbox"]), select, textarea), .nb-voucher-more :is(input:not([type="checkbox"]), select, textarea) { font: inherit; width: 100%; box-sizing: border-box; border: 1px solid var(--grid-line-strong); border-radius: var(--radius-1); background: var(--sheet); color: var(--ink); padding: var(--space-2) var(--space-3); }
+.nb-voucher-form .nb-voucher-check { display: flex; gap: var(--space-2); align-items: center; color: var(--ink); }
+.nb-voucher-form summary, .nb-voucher-card summary { cursor: pointer; color: var(--accent); }
+.nb-voucher-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.nb-voucher-inline { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-top: var(--space-2); }
+.nb-voucher-inline input { font: inherit; border: 1px solid var(--grid-line-strong); border-radius: var(--radius-1); background: var(--sheet); color: var(--ink); padding: var(--space-1) var(--space-3); }
+.nb-check--wide .label { color: var(--ink); font-size: 13px; }
+@media (max-width: 720px) {
+  .nb-voucher, .nb-voucher-pair { grid-template-columns: minmax(0, 1fr); }
+  .nb-voucher-photo img { max-height: 280px; }
+  /* スマホで押しやすく、欄を押しても画面が拡大しないように(iOS は 16px 未満の欄で拡大する) */
+  .nb-voucher-form :is(input:not([type="checkbox"]), select, textarea), .nb-voucher-more :is(input:not([type="checkbox"]), select, textarea), .nb-voucher-inline input { font-size: 16px; }
+  .nb-voucher-form .nb-btn, .nb-voucher-card .nb-btn, .nb-voucher-head .nb-btn { min-height: 40px; }
+  .nb-check--wide li { min-height: 40px; }
+}

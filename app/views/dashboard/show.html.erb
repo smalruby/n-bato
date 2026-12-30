@@ -8,6 +8,13 @@
 <% content_for :title, "ホーム" %>
 <h1 class="page-title"><%= @organization.name %></h1>
 
+<%# 立替の入口(#140)。スマホからすぐ使えるように、いちばん上に置く %>
+<div class="nb-voucher-head">
+  <%= link_to "立替を登録", new_voucher_path, class: "nb-btn nb-btn--primary" %>
+  <% if @unbooked.positive? %><%= link_to "記帳を待つ証憑 #{@unbooked} 件", vouchers_path, class: "nb-btn" %><% end %>
+  <% if @outstanding.any? %><%= link_to "未返金の立替 #{@outstanding.size} 件・#{yen(@outstanding.sum(&:amount))} 円", reimbursements_path, class: "nb-btn" %><% end %>
+</div>
+
 <% runs = ProcedureRun.ordered.reject(&:finished?) %>
 <% if runs.any? %>
   <div class="card mb-6" style="padding:0">

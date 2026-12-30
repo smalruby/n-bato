@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_090000) do
   create_table "accounts", force: :cascade do |t|
     t.integer "code", null: false
     t.string "name", null: false
@@ -964,8 +964,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
     t.json "ui_prefs", default: {}, null: false
     t.string "allowed_roles", default: "clerk", null: false
     t.string "webauthn_id"
+    t.integer "person_id"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
+    t.index ["person_id"], name: "index_users_on_person_id"
     t.index ["webauthn_id"], name: "index_users_on_webauthn_id", unique: true
+  end
+
+  create_table "voucher_reimbursement_items", force: :cascade do |t|
+    t.integer "reimbursement_id", null: false
+    t.integer "journal_entry_id", null: false
+    t.index ["journal_entry_id"], name: "index_voucher_reimbursement_items_on_journal_entry_id"
+    t.index ["reimbursement_id", "journal_entry_id"], name: "idx_on_reimbursement_id_journal_entry_id_68279f76b4", unique: true
+    t.index ["reimbursement_id"], name: "index_voucher_reimbursement_items_on_reimbursement_id"
+  end
+
+  create_table "voucher_reimbursements", force: :cascade do |t|
+    t.integer "person_id", null: false
+    t.integer "journal_entry_id", null: false
+    t.string "payment_method", null: false
+    t.integer "recorder_id"
+    t.date "reimbursed_on", null: false
+    t.index ["journal_entry_id"], name: "index_voucher_reimbursements_on_journal_entry_id", unique: true
+    t.index ["person_id"], name: "index_voucher_reimbursements_on_person_id"
+    t.index ["recorder_id"], name: "index_voucher_reimbursements_on_recorder_id"
   end
 
   create_table "vouchers", force: :cascade do |t|
@@ -979,6 +1000,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
     t.string "ai_error"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "payment_method", default: "", null: false
+    t.integer "payer_id"
+    t.integer "department_code"
+    t.index ["payer_id"], name: "index_vouchers_on_payer_id"
     t.index ["status"], name: "index_vouchers_on_status"
   end
 
@@ -1103,4 +1128,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
   add_foreign_key "todo_status_changes", "todos"
   add_foreign_key "todo_status_changes", "users", column: "changed_by_id"
   add_foreign_key "todos", "incoming_requests"
+  add_foreign_key "users", "people"
+  add_foreign_key "voucher_reimbursement_items", "journal_entries"
+  add_foreign_key "voucher_reimbursement_items", "voucher_reimbursements", column: "reimbursement_id"
+  add_foreign_key "voucher_reimbursements", "journal_entries"
+  add_foreign_key "voucher_reimbursements", "people"
+  add_foreign_key "voucher_reimbursements", "users", column: "recorder_id"
+  add_foreign_key "vouchers", "people", column: "payer_id"
 end

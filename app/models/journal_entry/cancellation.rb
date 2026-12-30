@@ -17,6 +17,9 @@ class JournalEntry::Cancellation < ApplicationRecord
     raise ArgumentError, "取り消す理由を書いてください" if reason.empty?
     raise ArgumentError, "この仕訳はすでに取り消してあります" if entry.cancelled?
     raise ArgumentError, "会計王から取り込んだ仕訳は、会計王で直して取り込み直してください" if entry.imported?
+    if (repaid = entry.active_reimbursement)
+      raise ArgumentError, "この立替は返金済みです。先に返金の仕訳(伝票 #{repaid.journal_entry.slip_number})を取り消してください"
+    end
 
     transaction do
       if FiscalPeriod.for(entry.fiscal_year)&.closed?
