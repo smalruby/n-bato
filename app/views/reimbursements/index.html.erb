@@ -1,0 +1,72 @@
+<% content_for :title, "立替の返金" %>
+<% crumbs [ "証憑・AI 仕訳", vouchers_path ], "立替の返金" %>
+<div class="nb-voucher-head">
+  <h1 class="page-title">立替の返金</h1>
+  <span class="nb-spacer"></span>
+  <%= link_to "立替・証憑を登録", new_voucher_path, class: "nb-btn" %>
+</div>
+<% if @groups.empty? %><p class="nb-voucher-note">まだ返していない立替はありません。</p><% end %>
+<div class="nb-doc">
+  <% @groups.each do |g| %>
+    <% total = g[:entries].sum(&:amount) %>
+    <section class="nb-voucher-card" aria-labelledby="payer-<%= g[:person].id %>">
+      <h2 class="section-title" style="margin:0" id="payer-<%= g[:person].id %>"><%= g[:person].name %>さん</h2>
+      <% if g[:entries].any? %>
+        <%= form_with url: reimbursements_path, class: "nb-voucher-more", data: { controller: "check-total" } do |f| %>
+          <%= hidden_field_tag :person_id, g[:person].id, id: nil %>
+          <ul class="nb-check nb-check--wide">
+            <% g[:entries].each do |e| %>
+              <li>
+                <%= check_box_tag "entry_ids[]", e.id, true, id: "entry_#{e.id}", data: { check_total_target: "box", action: "check-total#update", amount: e.amount } %>
+                <%= label_tag "entry_#{e.id}", entry_headline(e), class: "label" %>
+                <%= link_to "証憑 ##{e.journal_proposal.voucher_id}", voucher_path(e.journal_proposal.voucher_id), class: "meta underline" %>
+              </li>
+            <% end %>
+          </ul>
+          <p class="nb-voucher-headline">合計 <span data-check-total-target="total"><%= yen(total) %></span> 円(<span data-check-total-target="count"><%= g[:entries].size %></span> 件)</p>
+          <div class="nb-voucher-pair">
+            <div><%= label_tag "reimbursed_on_#{g[:person].id}", "返した日" %><%= date_field_tag :reimbursed_on, Date.current, id: "reimbursed_on_#{g[:person].id}", max: Date.current, required: true %></div>
+            <div><%= label_tag "payment_method_#{g[:person].id}", "返し方" %><%= select_tag :payment_method, options_for_select(Voucher::Reimbursement::PAYMENT_METHODS.invert), id: "payment_method_#{g[:person].id}" %></div>
+          </div>
+          <div><button class="nb-btn nb-btn--primary" data-check-total-target="submit">返した</button></div>
+        <% end %>
+        <% if @cash_balance && @cash_balance < total %>
+          <div class="nb-flash nb-flash--alert">
+            <p style="margin:0">帳簿の現金は <%= yen(@cash_balance) %> 円で、現金で全部返すには <%= yen(total - @cash_balance) %> 円足りません。口座から引き出したなら、先に記帳してください。</p>
+            <%= form_with url: cash_withdrawals_path, class: "nb-voucher-inline" do %>
+              <label>引き出した日 <%= date_field_tag :withdrawn_on, Date.current, id: nil, max: Date.current, required: true %></label>
+              <label>金額(円) <%= number_field_tag :amount, total - @cash_balance, id: nil, min: 1, required: true, inputmode: "numeric" %></label>
+              <button class="nb-btn">引き出しを記帳する</button>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+      <% if g[:waiting].any? %>
+        <p style="margin:0">まだ記帳していないので、返金に進めないもの:</p>
+        <ul class="nb-doc-files">
+          <% g[:waiting].each do |v| %>
+            <li><%= link_to "証憑 ##{v.id} #{truncate(v.description, length: 30)}", v, class: "underline" %><%= " #{yen(v.amount)} 円" if v.amount %>(<%= v.status_label %>)</li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if @recent.any? %>
+    <section class="nb-voucher-card" style="overflow-x:auto" aria-labelledby="recent">
+      <h2 class="section-title" style="margin:0" id="recent">返した記録</h2>
+      <table class="nb-sheet">
+        <thead><tr><th>返した日</th><th>だれに</th><th>件数</th><th>金額</th><th>返し方</th><th>仕訳</th></tr></thead>
+        <tbody>
+          <% @recent.each do |r| %>
+            <tr class="<%= "is-cancelled" if r.journal_entry.cancelled? %>">
+              <td><%= l r.reimbursed_on %></td><td><%= r.person.name %></td><td class="nb-num"><%= r.items.size %></td>
+              <td class="nb-num <%= "nb-struck" if r.journal_entry.cancelled? %>"><%= yen(r.amount) %></td><td><%= r.payment_label %></td>
+              <td><%= link_to "伝票 #{r.journal_entry.slip_number}", r.journal_entry, class: "underline" %><% if r.journal_entry.cancelled? %> <span class="nb-cancelled-tag">取消</span><% end %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  <% end %>
+</div>

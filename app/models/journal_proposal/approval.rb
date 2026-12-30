@@ -17,15 +17,15 @@ class JournalProposal::Approval < ApplicationRecord
       fields = JournalProposal::ENTRY_FIELDS.map(&:to_s)
       # 画面から来た値で上書きする。空の選択(部門なし)は nil に、空の文字(補助摘要など)は空の文字のまま(NOT NULL の列があるため)
       given = entry.to_h.stringify_keys.slice(*fields).to_h { |k, v| [k, k.end_with?("_id") ? v.presence : v.to_s] }
-      attrs = proposal.attributes.slice(*fields).merge(given)
+      attrs = proposal.entry_attributes.merge(given)
       attrs["sub_summary"] = attrs["sub_summary"].to_s
       journal_entry = JournalEntry.create!(
         **attrs.symbolize_keys,
-        memo: "証憑 ##{proposal.voucher_id} から AI が提案（#{proposal.ai_model}）",
+        memo: proposal.manual? ? "証憑 ##{proposal.voucher_id} から人が入力" : "証憑 ##{proposal.voucher_id} から AI が提案（#{proposal.ai_model}）",
         approved_by: by, approved_at: at
       )
       approval = create!(journal_proposal: proposal, approver: by, journal_entry:, approved_at: at)
-      proposal.voucher.advance_status!
+      proposal.voucher.advance_status!(reset: true)
       Audit.final!("仕訳を承認して記帳した(証憑 ##{proposal.voucher_id})")
       approval
     end

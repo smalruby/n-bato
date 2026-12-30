@@ -6,6 +6,8 @@ class DashboardController < ApplicationController
     todo_list = TodoList.new(helpers:)
     @near = todo_list.near
     @todo_summary = todo_list.summary
+    @outstanding = Voucher::Reimbursement.outstanding_entries
+    @unbooked = Voucher.where(status: %w[pending proposing proposed error]).count
     @book = Ledger::Book.new
     @statements = @book.statements.last(5).reverse
     @imports = SiwakeImport.order(created_at: :desc).limit(5)

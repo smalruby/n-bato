@@ -1,0 +1,28 @@
+<% content_for :title, "自分で記帳する" %>
+<% crumbs [ "証憑・AI 仕訳", vouchers_path ], [ "証憑 ##{@voucher.id}", voucher_path(@voucher) ], "自分で記帳する" %>
+<h1 class="page-title">証憑 #<%= @voucher.id %> を自分で記帳する</h1>
+<% if @errors %><p class="nb-flash nb-flash--alert" role="alert"><%= @errors.join("、") %></p><% end %>
+<% year = @entry.entry_date ? FiscalYear.for(@entry.entry_date).year : Current.working_year %>
+<% accounts = Account.in_year(year).ordered %>
+<% departments = Department.in_year(year).ordered.map { [it.long_name, it.id] } %>
+<%= form_with model: @entry, scope: :journal_entry, url: voucher_manual_entry_path(@voucher), method: :post, class: "nb-voucher-form" do |f| %>
+  <% if @voucher.payment_label %><p class="nb-voucher-note">支払い方: <%= @voucher.payment_label %>。貸方は、支払い方から決めてあります。</p><% end %>
+  <div class="nb-voucher-pair">
+    <div><%= f.label :entry_date, @voucher.reimbursement? ? "買った日" : "日付" %><%= f.date_field :entry_date, required: true %></div>
+    <div><%= f.label :amount, "金額(円)" %><%= f.number_field :amount, required: true, min: 1, inputmode: "numeric" %></div>
+  </div>
+  <div class="nb-voucher-pair">
+    <div><%= f.label :debit_account_id, "借方(何の費用か)" %><%= f.select :debit_account_id, accounts.map { [it.to_s, it.id] }, { include_blank: "(選んでください)" }, required: true %></div>
+    <div><%= f.label :debit_department_id, "借方部門(どの事業か)" %><%= f.select :debit_department_id, departments, include_blank: "（なし）" %></div>
+  </div>
+  <div class="nb-voucher-pair">
+    <div><%= f.label :credit_account_id, "貸方(何で払ったか)" %><%= f.select :credit_account_id, accounts.map { [it.to_s, it.id] }, { include_blank: "(選んでください)" }, required: true %></div>
+    <div><%= f.label :credit_department_id, "貸方部門" %><%= f.select :credit_department_id, departments, include_blank: "（なし）" %></div>
+  </div>
+  <div><%= f.label :summary, "摘要" %><%= f.text_field :summary %></div>
+  <div><%= f.label :sub_summary, "補助摘要" %><%= f.text_field :sub_summary %></div>
+  <div class="nb-voucher-actions">
+    <button class="nb-btn nb-btn--primary">記帳する</button>
+    <%= link_to "戻る", voucher_path(@voucher), class: "nb-btn" %>
+  </div>
+<% end %>

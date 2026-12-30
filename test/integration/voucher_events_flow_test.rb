@@ -88,7 +88,7 @@ class VoucherEventsFlowTest < ActionDispatch::IntegrationTest
     assert_not_equal year, FiscalYear.for(@voucher.issued_on).year, "証憑とは違う年度の提案で確かめる"
 
     get voucher_path(@voucher)
-    form = css_select("form[action='#{journal_proposal_approval_path(p)}']").first
+    form = css_select("details form[action='#{journal_proposal_approval_path(p)}']").first
     assert_equal bank.id.to_s, form.at_css("select[name='journal_proposal[debit_account_id]'] option[selected]")["value"]
     assert_equal interest.id.to_s, form.at_css("select[name='journal_proposal[credit_account_id]'] option[selected]")["value"]
 

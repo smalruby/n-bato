@@ -50,11 +50,14 @@ module Bookkeeper
     # AI の答え(SCHEMA の形の Hash)から提案を作る。API を使わず、手元の Claude Code が作った JSON にも使う。
     def apply(result, model:)
       @model = model
+      questions = Array(result["questions"])
+      kept, settling = result.fetch("entries").partition { !settles_payable?(it) }
+      questions += ["返金・支払いの仕訳(未払金 / 現金など)は、この証憑からは作りません(立替なら「立替の返金」の画面で作ります)"] if settling.any?
       proposals = JournalProposal.transaction do
         @voucher.journal_proposals.pending.each { JournalProposal::Withdrawal.withdraw!(it) }
-        result.fetch("entries").map { propose(it) }
+        kept.map { propose(it) }
       end
-      @voucher.update!(status: proposals.any? ? "proposed" : "pending", ai_error: nil, ai_questions: Array(result["questions"]).join("\n"))
+      @voucher.update!(status: proposals.any? ? "proposed" : "pending", ai_error: nil, ai_questions: questions.join("\n"), **read_values(proposals))
       proposals
     rescue KeyError, ActiveRecord::RecordInvalid, ArgumentError => e
       @voucher.update!(status: "error", ai_error: e.message.truncate(250))
@@ -76,6 +79,14 @@ module Bookkeeper
         - 摘要の書き方は過去の仕訳に合わせる(例: 「消耗品を買った」、補助摘要に品名)。
         - 証憑から読み取れないこと、判断に迷うことは推測で埋めず、questions に書く。読み取れない証憑なら entries を空にする。
         - 1 枚の証憑に複数の取引があれば、複数の仕訳にする。
+
+        支払い方(証憑ごとに人が入れる。貸方の科目はこれで決まり、違う科目を返しても使わない):
+        - 立替: 役員などが、自分のお金(現金・個人のカード・電子マネー)で法人の物を買った。レシートに「クレジット」「電子マネー」「現金」とあっても、
+          法人の現金・預金はまだ動いていない。仕訳は 費用の科目 / 未払金 の 1 件だけ。日付は買った日(レシートの日付)。
+          立て替えた人に返す仕訳(未払金 / 現金)は、あとで人が「立替の返金」の画面で作るので、ここでは作らない。
+        - まだ払っていない: 費用の科目 / 未払金。日付は請求書などの日付。
+        - 法人の現金: 貸方は現金。法人の口座: 貸方は普通預金。日付は払った日。
+        - 書いていないとき: 証憑と説明から判断する。法人が払ったのか、だれかの立替かが分からなければ questions に書く。
 
         事業年度は 4 月 1 日から翌年 3 月 31 日。
 
@@ -104,6 +115,8 @@ module Bookkeeper
       text = "証憑の種類: #{@voucher.kind_label}\n"
       text << "日付(人が入力): #{@voucher.issued_on}\n" if @voucher.issued_on
       text << "金額(人が入力): #{@voucher.amount} 円\n" if @voucher.amount
+      text << "支払い方(人が入力): #{payment_text}\n" if @voucher.payment_method.present?
+      text << "部門(人が決めた。借方の部門はこれにし、その部門に合う科目を選ぶ): #{@voucher.department_code}\n" if @voucher.department_code
       text << "説明(人が入力): #{@voucher.description}\n" if @voucher.description.present?
       text << "補足: #{@voucher.notes}\n" if @voucher.notes.present?
       text << "\nこの証憑の仕訳を提案してください。"
@@ -111,6 +124,23 @@ module Bookkeeper
     end
 
     private
+
+    # 立替・未払いの証憑から、未払金を消す仕訳(返金・支払い)を返してきたか
+    def settles_payable?(item)
+      return false unless Voucher::CREDIT_ACCOUNTS[@voucher.payment_method] == Voucher::PAYABLE
+
+      date = Date.iso8601(item.fetch("entry_date"))
+      Account.named(Voucher::PAYABLE, FiscalYear.for(date).year)&.code == item.fetch("debit_account_code")
+    end
+
+    # AI が読んだ日付・金額を、人が空にした欄に入れる(人が入れた値は書き換えない)
+    def read_values(proposals)
+      return {} if proposals.empty?
+
+      {issued_on: @voucher.issued_on || proposals.map(&:entry_date).min, amount: @voucher.amount || proposals.sum(&:amount)}
+    end
+
+    def payment_text = @voucher.reimbursement? ? "立替(役員などが自分のお金で払った)" : Voucher::PAYMENT_METHODS.fetch(@voucher.payment_method)
 
     def examples
       JournalEntry.active.includes(:debit_account, :credit_account, :debit_department, :credit_department)

@@ -29,7 +29,7 @@ class JournalEntryCancellationFlowTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select ".nb-cancelled-tag", "取消"
     assert_match "選び間違い", response.body
-    assert_select "input[type=submit][value='この内容で承認して記帳']", 1
+    assert_select "button", {text: "この内容で記帳する", count: 1}
   end
 
   test "仕訳の表: 承認でできた仕訳は直せず「取り消す」を出す。取り消した仕訳はふだん出さず、絞り込みで取消線つきで出す" do

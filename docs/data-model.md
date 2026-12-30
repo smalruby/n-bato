@@ -95,14 +95,20 @@ n-bato のすべてのモデルの、和名・英名・分類・日時の列を�
 | Todo | やること | LE | 1 つのやること | — | 依頼から作ったやること。いまの状態(status・waiting_on・done_at・done_by・done_note)は最後の状態の変化から決まり、直接は書き換えない(docs/adr/0034) | due_on(期限)は中身の日付 | 済 |
 | Todo::StatusChange | やることの状態の変化 | E | 1 回の状態の変化 | — | 作業中にした・待ちにした・済みにした・未着手に戻した。決まりで変えたときは automatic。元に戻せる | changed_at | 済 |
 | User | 利用者 | R | ログインする 1 人 | メールアドレスが同じ | 事務・監査 | — | 待 |
-| Voucher | 証憑の処理 | LE | 1 つの証憑(領収書・請求書など)の受け取りから記帳まで | — | 領収書・通帳・請求書・メモ | issued_on(中身の日付)。いまの状態は提案のイベントから決まる | 済 |
+| Voucher | 証憑の処理 | LE | 1 つの証憑(領収書・請求書など)の受け取りから記帳まで | — | 領収書・通帳・請求書・メモ | issued_on(中身の日付)。いまの状態は提案のイベントから決まる。支払い方・立て替えた人・部門は人が決め、貸方と部門はそれで決まる(docs/adr/0042) | 済 |
+| Voucher::Reimbursement | 立替の返金 | E | 1 人への 1 回の返金 | — | 現金・振込。返金の仕訳(未払金 / 現金か普通預金)を 1 件持つ。その仕訳を取り消すと、入っていた立替は未返金に戻る(docs/adr/0042) | reimbursed_on | 済 |
+| Voucher::ReimbursementItem | 返金に入れた立替 | 交差 | 返金 × 立替の仕訳 | 返金と仕訳が同じ | 取り消していない返金には、同じ仕訳は 1 回だけ入る(入口で確かめる) | — | 済 |
 
 ## 用語辞書(画面の言葉 ↔ モデル)
 
 | 画面の言葉 | モデル | メモ |
 |---|---|---|
 | 証憑・AI 仕訳 | Voucher・JournalProposal | |
-| この内容で承認して記帳 | JournalProposal::Approval.approve! | 元に戻せない操作 |
+| 記帳する・この内容で記帳する | JournalProposal::Approval.approve! | 元に戻せない操作。支払い方・部門の決まりを当てた内容で記帳する |
+| 自分で仕訳を入力して記帳する | Voucher#book_manually! | 人が作った提案をその場で承認する(ai_model は「人が入力」) |
+| 返した(立替の返金) | Voucher::Reimbursement.reimburse! | 元に戻せない操作。直すときは返金の仕訳を取り消す |
+| 未返金 | Voucher::Reimbursement.outstanding_entries | 記帳した立替のうち、返金に入っていないもの |
+| 引き出しを記帳する | JournalEntry.record_cash_withdrawal! | 現金 / 普通預金。ふつうの手入力の仕訳 |
 | 却下 | JournalProposal::Rejection.reject! | 元に戻せない操作 |
 | (AI に提案をやり直させる) | JournalProposal::Withdrawal.withdraw! | 前の確認待ちの提案を取り下げる |
 | 記帳しない | Voucher(status = rejected) | 長いイベントのいまの状態 |
@@ -183,6 +189,10 @@ erDiagram
   Document ||--o{ "Document::DeliveryItem" : "出す"
   "Document::Delivery" ||--o{ "Document::DeliveryItem" : "入れる"
   Document ||--o{ "Document::View" : "見る"
+  Person ||--o{ Voucher : "立て替える"
+  Person ||--o{ "Voucher::Reimbursement" : "返す"
+  "Voucher::Reimbursement" ||--o{ "Voucher::ReimbursementItem" : "入れる"
+  JournalEntry ||--o{ "Voucher::ReimbursementItem" : "返される"
   PersonalLink ||--o| "PersonalLink::Revocation" : "止める"
   PersonalLink ||--o{ SentMail : "送る"
   Person ||--o{ SentMail : "受け取る"

@@ -5,8 +5,8 @@
 
 <% saved_files = @voucher.files.select(&:persisted?) %>
 <% if saved_files.any? %>
-  <section class="card max-w-2xl" aria-labelledby="files-heading">
-    <h2 class="section-title" id="files-heading">いまの添付（<%= saved_files.size %> 件）</h2>
+  <section class="nb-voucher-card" aria-labelledby="files-heading">
+    <h2 class="section-title" style="margin:0" id="files-heading">いまの添付（<%= saved_files.size %> 件）</h2>
     <% saved_files.each do |file| %>
       <div class="flex items-center justify-between gap-2 flex-wrap" style="padding: var(--space-1) 0">
         <% if file.image? %>
@@ -14,7 +14,7 @@
         <% else %>
           <%= new_tab_link_to file.filename.to_s, voucher_file_path(@voucher, file), class: "underline" %>
         <% end %>
-        <% unless @voucher.status == "booked" %>
+        <% unless @voucher.booked? %>
           <%= button_to "この添付を消す", voucher_file_path(@voucher, file), method: :delete, class: "nb-btn nb-btn--danger", form: { data: { controller: "confirm-twice", action: "submit->confirm-twice#check" } }, data: { confirm_twice_target: "button", armed_label: "もう一度押すと、この添付を消します(元に戻せません)" } %>
         <% end %>
       </div>

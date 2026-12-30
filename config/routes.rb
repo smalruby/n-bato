@@ -130,7 +130,12 @@ Rails.application.routes.draw do
     post :reject, on: :member
     # 添付はログインした人だけに出す(#27)
     resources :files, only: %i[show destroy], module: :vouchers
+    # 人が自分で仕訳を入れて記帳する(AI の提案を使わない)
+    resource :manual_entry, only: %i[new create], module: :vouchers
   end
+  # 立替の返金(#140)と、返すための現金の引き出し
+  resources :reimbursements, only: %i[index create]
+  resources :cash_withdrawals, only: :create
   # AI の提案への出来事(イベント)は、それぞれ「作る」で表す(docs/adr/0008)
   resources :journal_proposals, only: [] do
     resource :approval, only: :create, module: :journal_proposals

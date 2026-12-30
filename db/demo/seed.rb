@@ -50,6 +50,7 @@ module Demo
         section("会計") { accounting! }
         section("証憑と AI の提案") { vouchers! }
         section("会員と役員") { people! }
+        section("立替") { reimbursements! }
         # 総会の議決権は年度の正会員なので、入会を認めた人も決議の前に入れておく
         section("入会申込") { member_applications! }
         section("本人の届け") { self_reports! }
@@ -85,6 +86,7 @@ module Demo
         settings: {"written_resolution_articles" => {"general_meeting" => "定款第２０条", "board" => "定款第２５条"}}
       )
       FiscalPeriod.ensure!
+      (first_year..year).each { Account.create!(fiscal_year: it, code: 305, name: "未  払  金") } # 立替(#140)。仕訳にはまだ出てこない
     end
 
     def filing_destinations!
@@ -199,6 +201,18 @@ module Demo
         credit_account: account(year, 106), summary: "ちらしの印刷",
         rationale: "印刷の領収書。教材を配る事業のちらし(架空のデータ)", confidence: "medium")
       JournalProposal::Approval.approve!(proposal, by: user)
+    end
+
+    # 立替(#140): 確認待ち 1 件と、記帳して未返金のもの 1 件
+    def reimbursements!
+      [["見本文具店(架空)の画用紙", 1_320, 4], ["架空電機(架空)の延長コード", 2_200, 9]].each_with_index do |(what, amount, days), i|
+        date = [FiscalYear.new(year).starts_on, today - days].max
+        voucher = Voucher.create!(kind: "receipt", description: what, amount:, issued_on: date, payment_method: "reimbursement", payer: @people.fetch(:vice))
+        proposal = JournalProposal.propose!(voucher:, model: "claude-opus-5-5", entry_date: date, amount:,
+          debit_account: account(year, 658), debit_department: department(year, 111), credit_account: account(year, 305),
+          summary: "消耗品を買った", sub_summary: what.split("の").last, rationale: "工作教室で使う物のため(架空のデータ)", confidence: "high")
+        i.zero? ? voucher.advance_status! : JournalProposal::Approval.approve!(proposal, by: user)
+      end
     end
 
     def people!
