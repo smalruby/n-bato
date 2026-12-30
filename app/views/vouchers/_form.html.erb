@@ -9,7 +9,7 @@
     <div class="field"><%= f.label :issued_on, "日付" %><%= f.date_field :issued_on %></div>
     <div class="field"><%= f.label :amount, "金額（分かれば）" %><%= f.number_field :amount %></div>
   </div>
-  <div class="field"><%= f.label :files, "ファイル（写真・PDF。複数可）" %><%= f.file_field :files, multiple: true, accept: Voucher::ACCEPTED_TYPES.join(",") %></div>
+  <div class="field"><%= f.label :files, (voucher.persisted? ? "ファイルを足す（写真・PDF。複数可）" : "ファイル（写真・PDF。複数可）") %><%= f.file_field :files, multiple: true, include_hidden: false, accept: Voucher::ACCEPTED_TYPES.join(",") %></div>
   <div class="field"><%= f.label :description, "説明（何の支払い・入金か。どの事業か）" %><%= f.text_area :description, rows: 3, placeholder: "例: 道場で使う HDMI ケーブルを現金で買った" %></div>
   <div class="field"><%= f.label :notes, "補足" %><%= f.text_area :notes, rows: 2 %></div>
   <% if voucher.new_record? && Bookkeeper::Client.configured? %>

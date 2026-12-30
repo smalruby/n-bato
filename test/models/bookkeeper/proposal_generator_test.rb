@@ -76,6 +76,13 @@ class Bookkeeper::ProposalGeneratorTest < ActiveSupport::TestCase
     assert_equal "error", @voucher.reload.status
   end
 
+  test "想定外の例外でも、AI が作業中のまま残さない" do
+    client = FakeClient.new(error: TypeError.new("想定外"))
+    assert_raises(TypeError) { Bookkeeper::ProposalGenerator.new(@voucher, client:).call }
+    assert_equal "error", @voucher.reload.status
+    assert_match "もう一度頼んでください", @voucher.ai_error
+  end
+
   test "承認すると仕訳になり、承認者と日時が残る" do
     user = users(:one)
     proposal = Bookkeeper::ProposalGenerator.new(@voucher, client: FakeClient.new(response([entry]))).call.first

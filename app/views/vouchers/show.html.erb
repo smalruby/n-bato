@@ -4,7 +4,7 @@
   <h1 class="page-title mb-0">証憑 #<%= @voucher.id %> <%= render "status_badge", voucher: @voucher %></h1>
   <div class="flex gap-2">
     <%= link_to "編集", edit_voucher_path(@voucher), class: "btn-secondary" %>
-    <% if @ai_ready && !@voucher.status.in?(%w[booked proposing]) %>
+    <% if @ai_ready && @voucher.proposal_requestable? %>
       <%= button_to(@voucher.journal_proposals.any? ? "AI に提案し直してもらう" : "AI に仕訳を提案してもらう", propose_voucher_path(@voucher), class: "btn") %>
     <% end %>
   </div>

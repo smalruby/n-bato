@@ -41,6 +41,10 @@ module Bookkeeper
     rescue Client::Error => e
       @voucher.update!(status: "error", ai_error: e.message.truncate(250))
       []
+    rescue => e
+      # 想定外の例外でも「AI が作業中」のまま残さない(頼み直せるようにする。#139)。例外はジョブの失敗として残す
+      @voucher.update_columns(status: "error", ai_error: "提案を作れませんでした(#{e.class.name})。もう一度頼んでください", updated_at: Time.current)
+      raise
     end
 
     # AI の答え(SCHEMA の形の Hash)から提案を作る。API を使わず、手元の Claude Code が作った JSON にも使う。

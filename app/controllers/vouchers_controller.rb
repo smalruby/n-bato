@@ -19,7 +19,7 @@ class VouchersController < ApplicationController
   def create
     @voucher = Voucher.new(voucher_params)
     if @voucher.save
-      ProposeJournalEntriesJob.perform_later(@voucher) if Bookkeeper::Client.configured? && params[:propose] == "1"
+      @voucher.request_proposal! if Bookkeeper::Client.configured? && params[:propose] == "1"
       redirect_to @voucher, notice: "証憑を登録しました"
     else
       render :new, status: :unprocessable_content
@@ -30,7 +30,11 @@ class VouchersController < ApplicationController
   end
 
   def update
-    if @voucher.update(voucher_params)
+    attrs = voucher_params
+    added = Array(attrs.delete(:files)).compact_blank
+    # 添付は足すだけ(files= は前の添付を置き換えて消してしまう。#139)。消すのは Vouchers::FilesController#destroy
+    attrs[:files] = @voucher.files.map(&:signed_id) + added if added.any?
+    if @voucher.update(attrs)
       redirect_to @voucher, notice: "証憑を更新しました"
     else
       render :edit, status: :unprocessable_content
@@ -47,8 +51,7 @@ class VouchersController < ApplicationController
   end
 
   def propose
-    @voucher.update!(status: "proposing")
-    ProposeJournalEntriesJob.perform_later(@voucher)
+    @voucher.request_proposal!
     redirect_to @voucher, notice: "AI に仕訳の提案を頼みました。できるまで、この画面を自動で読み込み直します"
   end
 
