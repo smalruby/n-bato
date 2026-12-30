@@ -1,5 +1,6 @@
 class JournalEntriesController < ApplicationController
   include AutosaveResponse
+  include ClosedYearGuard
 
   undoable_screen
   before_action :set_entry, only: %i[show edit update destroy]
@@ -39,6 +40,7 @@ class JournalEntriesController < ApplicationController
   def create
     @entry = JournalEntry.new(entry_params)
     return if request.format.json? && year_guard(from: sheet_year, to: @entry.entry_date && FiscalYear.for(@entry.entry_date).year)
+    return render(:new, status: :unprocessable_content) if request.format.html? && !html_reason_ok?(@entry.entry_date && FiscalYear.for(@entry.entry_date).year)
 
     saved = @entry.save
     session[:new_row_date] = @entry.entry_date.iso8601 if saved
@@ -63,6 +65,7 @@ class JournalEntriesController < ApplicationController
     @entry.assign_attributes(entry_params)
     to = @entry.entry_date ? FiscalYear.for(@entry.entry_date).year : from
     return if request.format.json? && year_guard(from:, to:)
+    return render(:edit, status: :unprocessable_content) if request.format.html? && !html_reason_ok?(from, to)
 
     saved = @entry.save
     respond_to do |format|
@@ -139,6 +142,9 @@ class JournalEntriesController < ApplicationController
       format.html { redirect_to @entry, alert: message }
     end
   end
+
+  # 画面(HTML)の送信で、締めた年度にかかるなら理由を確かめる。中身の誤りは、理由より先に保存のほうで知らせる
+  def html_reason_ok?(*years) = @entry.invalid? || closed_year_reason_ok?(years, "仕訳")
 
   # 表の年度(画面が送る)。送られなければ操作している年度。
   def sheet_year = params[:sheet_year].presence&.to_i || Current.working_year

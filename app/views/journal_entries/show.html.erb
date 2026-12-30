@@ -19,7 +19,14 @@
       <%= disabled_action "削除", blocked %>
     <% else %>
       <%= link_to "編集", edit_journal_entry_path(@entry), class: "btn" %>
+      <% if FiscalPeriod.for(@entry.fiscal_year)&.closed? %>
+        <%= form_with url: journal_entry_path(@entry), method: :delete, class: "nb-cancel-form", data: { controller: "confirm-twice", action: "submit->confirm-twice#check" } do %>
+          <input name="reason" class="nb-input" placeholder="消す理由(締めた年度のため、必ず書く)" aria-label="消す理由" data-no-reason-default required>
+          <button class="nb-btn nb-btn--danger" data-confirm-twice-target="button" data-armed-label="もう一度押すと、この仕訳を削除します">削除</button>
+        <% end %>
+      <% else %>
       <%= button_to "削除", @entry, method: :delete, class: "nb-btn nb-btn--danger", form: { data: { controller: "confirm-twice", action: "submit->confirm-twice#check" } }, data: { confirm_twice_target: "button", armed_label: "もう一度押すと、この仕訳を削除します" } %>
+      <% end %>
     <% end %>
   </div>
 </div>

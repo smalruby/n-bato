@@ -19,7 +19,7 @@
     <% if (warning = entry_department_warning(entry)) %><p class="nb-flash nb-flash--alert"><%= warning %></p><% end %>
     <% if complete %>
       <%= form_with url: journal_proposal_approval_path(p), class: "nb-voucher-more" do %>
-        <%= render "vouchers/closed_year_reason", id: dom_id(p, :reason), required: true, year: year if year_closed %>
+        <%= render "shared/closed_year_reason", id: dom_id(p, :reason), required: true, year: year if year_closed %>
         <div><button class="nb-btn nb-btn--primary">記帳する</button></div>
       <% end %>
     <% else %>
@@ -42,7 +42,7 @@
         </div>
         <div><%= f.label :summary, "摘要" %><%= f.text_field :summary %></div>
         <div><%= f.label :sub_summary, "補助摘要" %><%= f.text_field :sub_summary %></div>
-        <%= render "vouchers/closed_year_reason", id: dom_id(p, :edited_reason), required: false, year: year %>
+        <%= render "shared/closed_year_reason", id: dom_id(p, :edited_reason), required: false, year: year %>
         <div><button class="nb-btn nb-btn--primary">この内容で記帳する</button></div>
       <% end %>
       <%= button_to "この提案を却下する", journal_proposal_rejection_path(p), class: "nb-btn nb-btn--danger", form: { data: { controller: "confirm-twice", action: "submit->confirm-twice#check" } }, data: { confirm_twice_target: "button", armed_label: "もう一度押すと却下します(元に戻せません)" } %>
