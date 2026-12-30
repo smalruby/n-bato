@@ -1,0 +1,6 @@
+<%# 口座からの引き出しの記帳。金額の初期値は、不足分を千円単位に切り上げたもの(ATM の単位)。不足が無ければ空 %>
+<%= form_with url: cash_withdrawals_path, class: "nb-voucher-inline" do %>
+  <label>引き出した日 <%= date_field_tag :withdrawn_on, Date.current, id: nil, max: Date.current, required: true %></label>
+  <label>金額(円) <%= number_field_tag :amount, (shortage.ceil(-3) if shortage.positive?), id: nil, min: 1, required: true, inputmode: "numeric" %></label>
+  <button class="nb-btn">引き出しを記帳する</button>
+<% end %>

@@ -33,11 +33,7 @@
         <% if @cash_balance && @cash_balance < total %>
           <div class="nb-flash nb-flash--alert">
             <p style="margin:0">帳簿の現金は <%= yen(@cash_balance) %> 円で、現金で全部返すには <%= yen(total - @cash_balance) %> 円足りません。口座から引き出したなら、先に記帳してください。</p>
-            <%= form_with url: cash_withdrawals_path, class: "nb-voucher-inline" do %>
-              <label>引き出した日 <%= date_field_tag :withdrawn_on, Date.current, id: nil, max: Date.current, required: true %></label>
-              <label>金額(円) <%= number_field_tag :amount, total - @cash_balance, id: nil, min: 1, required: true, inputmode: "numeric" %></label>
-              <button class="nb-btn">引き出しを記帳する</button>
-            <% end %>
+            <%= render "cash_withdrawals/form", shortage: total - @cash_balance %>
           </div>
         <% end %>
       <% end %>
@@ -50,6 +46,21 @@
         </ul>
       <% end %>
     </section>
+  <% end %>
+
+  <%# 足りないという知らせ(欄つき)が上に出ていないときの、引き出しの欄。先に返金を記録して帳簿の現金がマイナスになったときも、あとから引き出しを記帳できるようにする(#144) %>
+  <% if @cash_balance.nil? || @groups.any? { |g| g[:entries].any? && @cash_balance < g[:entries].sum(&:amount) } %>
+  <% elsif @cash_balance.negative? %>
+    <div class="nb-flash nb-flash--alert">
+      <p style="margin:0">帳簿の現金が <%= yen(@cash_balance) %> 円です。口座から引き出したなら、記帳してください。</p>
+      <%= render "cash_withdrawals/form", shortage: -@cash_balance %>
+    </div>
+  <% else %>
+    <details>
+      <summary>口座からの引き出しを記帳する</summary>
+      <p class="nb-voucher-note">帳簿の現金は <%= yen(@cash_balance) %> 円です。</p>
+      <%= render "cash_withdrawals/form", shortage: 0 %>
+    </details>
   <% end %>
 
   <% if @recent.any? %>
