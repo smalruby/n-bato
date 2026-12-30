@@ -15,7 +15,8 @@ class FiscalPeriodTest < ActiveSupport::TestCase
   end
 
   test "年度の状態: 記録が無い年度は分からない" do
-    FiscalPeriod.create!(year: 2023, closed_on: Date.new(2024, 6, 1))
+    FiscalPeriod.create!(year: 2023)
+    mark_closed(2023)
     FiscalPeriod.create!(year: 2024)
     FiscalPeriod.create!(year: 2025)
     assert_equal :closed, FiscalPeriod.state_of(2023)

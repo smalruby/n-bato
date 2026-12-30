@@ -47,12 +47,11 @@ module SlackNotice
       case change.auditable_type
       when "FiscalPeriod"
         year = change.snapshot&.dig("year") || change.record&.year
-        if change.event == "create"
-          SlackNotice.post!("ms-start-#{year}", "*#{year}年度を始めました* #{who} #{at}")
-        elsif cs.key?("closed_at")
-          closed = cs["closed_at"].last.present?
-          SlackNotice.post!("ms-#{closed ? "close" : "reopen"}-#{year}-#{op.id}", "*#{year}年度を#{closed ? "締めました" : "締めを解きました"}* #{who} #{at}#{"\n理由: #{op.reason}" if !closed && op.reason.present?}")
-        end
+        SlackNotice.post!("ms-start-#{year}", "*#{year}年度を始めました* #{who} #{at}") if change.event == "create"
+      when "FiscalPeriod::Closing", "FiscalPeriod::Reopening"
+        closed = change.auditable_type == "FiscalPeriod::Closing"
+        year = change.fiscal_year
+        SlackNotice.post!("ms-#{closed ? "close" : "reopen"}-#{year}-#{op.id}", "*#{year}年度#{closed ? "を締めました" : "の締めを解きました"}* #{who} #{at}#{"\n理由: #{op.reason}" if !closed && op.reason.present?}")
       when "ProcedureStep"
         step = change.record
         return unless step && cs["status"]&.last == "done"

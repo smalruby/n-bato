@@ -23,6 +23,8 @@ ja:
       journal_entry: 仕訳
       journal_entry/cancellation: 仕訳の取消
       fiscal_period: 年度
+      fiscal_period/closing: 年度の締め
+      fiscal_period/reopening: 年度の締めを解いた
       organization: 法人
       organization_year: 法人の年度ごとの記録
       passkey: パスキー
@@ -95,6 +97,9 @@ ja:
         fiscal_year: 年度
         approved_by_id: 承認した人
         approved_at: 承認日時
+      fiscal_period: { year: 年度, note: メモ }
+      fiscal_period/closing: { fiscal_period_id: 年度, closer_id: 締めた人, closed_on: 締めた日 }
+      fiscal_period/reopening: { closing_id: 解いた締め, reopener_id: 解いた人, reason: 理由 }
       opening_balance: { fiscal_year: 年度, account_id: 科目, amount: 金額 }
       balance_check: { account_id: 科目, checked_on: 確認日, actual_amount: 実際の残高, note: メモ }
       voucher: { kind: 種類, issued_on: 日付, description: 内容, amount: 金額, status: 状態, notes: 補足, files: ファイル, payment_method: 支払い方, payer: 立て替えた人, payer_id: 立て替えた人, department_code: 部門 }

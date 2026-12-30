@@ -8,9 +8,10 @@ Rails.application.routes.draw do
   get "pickers/:source" => "pickers#show", :as => :picker, :constraints => {source: /accounts|departments/}
   post "assistant" => "assistant#create", :as => :assistant
   post "assistant/perform" => "assistant#perform", :as => :assistant_perform
-  resources :fiscal_periods, only: [] do
-    post :start_next, on: :collection
-    post :reopen, on: :member
+  # 年度を始める・締める(締め直し)・締めを解く(docs/adr/0043)
+  resources :fiscal_periods, only: :create, param: :year do
+    resource :closing, only: :create, module: :fiscal_periods
+    resource :reopening, only: :create, module: :fiscal_periods
   end
   get "year/:year" => "working_years#switch", :as => :year_switch, :constraints => {year: /\d{4}/}
 

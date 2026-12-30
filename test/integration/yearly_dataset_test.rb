@@ -39,7 +39,7 @@ class YearlyDatasetTest < ActionDispatch::IntegrationTest
   end
 
   test "締めた年度の科目は理由を書かないと直せない" do
-    FiscalPeriod.for(2024).update!(closed_on: Date.current)
+    mark_closed(2024)
     account = Account.for_year(2024, 658)
     patch account_path(account, format: :json), params: {account: {group_name: "人件費"}, undo_scope: "accounts"}
     assert_equal "reason_required", response.parsed_body["code"]

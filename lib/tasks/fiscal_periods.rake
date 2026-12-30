@@ -10,8 +10,10 @@ namespace :fiscal_periods do
     until_year = Integer(ENV.fetch("UNTIL"))
     FiscalPeriod.ensure!
     Audit.without do
-      FiscalPeriod.where(year: ..until_year, closed_on: nil).find_each do |p|
-        p.update!(closed_on: Date.current, closed_at: Time.current, note: "n-bato の導入時に、締めた年度として登録した")
+      FiscalPeriod.where(year: ..until_year).reject(&:closed?).each do |p|
+        # 導入時の記録なので、入口(次の年度の期首の残高を作り直す)を通さない
+        FiscalPeriod::Closing.create!(fiscal_period: p, closed_on: Date.current, closed_at: Time.current)
+        p.update!(note: "n-bato の導入時に、締めた年度として登録した")
       end
     end
     FiscalPeriod.ordered.each { puts "#{it.label} #{it.state_label}" }

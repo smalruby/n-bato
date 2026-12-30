@@ -53,9 +53,13 @@ class SlackNoticeTest < ActiveSupport::TestCase
 
   test "年度を締めたら知らせる" do
     SlackNotice::Activity.new.run!
-    Audit.operation(user: nil, scope: "t") { FiscalPeriod.find_by(year: 2023).update!(closed_at: Time.current) }
+    Audit.operation(user: nil, scope: "t") { FiscalPeriod::Closing.close!(FiscalPeriod.find_by(year: 2023)) }
     SlackNotice::Activity.new.run!
     assert @sent.any? { it.include?("2023年度を締めました") }
+
+    FiscalPeriod::Reopening.reopen!(FiscalPeriod.find_by(year: 2023), reason: "架空の誤り", by: users(:one))
+    SlackNotice::Activity.new.run!
+    assert @sent.any? { it.include?("2023年度の締めを解きました") && it.include?("理由: 架空の誤り") }
   end
 
   test "締めた年度の変更: 会員以外の記録は、何をどう変えたかを出す" do

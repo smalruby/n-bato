@@ -4,9 +4,12 @@ class ChangesController < ApplicationController
   def index
     @year = Current.working_year
     @period = FiscalPeriod.for(@year)
-    @after_close = params[:after_close] == "1" && @period&.closed_on
+    # はじめに締めたあとの変更を出す(締めを解いて直し、締め直したものも、締めたあとの変更のため)
+    @first_closing = @period&.closings&.first
+    @after_close = params[:after_close] == "1" && @first_closing.present?
     changes = AuditChange.in_fiscal_year(@year).includes(audit_operation: :user).order(created_at: :desc, id: :desc)
-    changes = changes.where(created_at: (@period.closed_at || @period.closed_on.end_of_day)..) if @after_close
+    changes = changes.where(created_at: @first_closing.closed_at..) if @after_close
+    changes = changes.where.not(auditable_type: "FiscalPeriod::Closing", auditable_id: @first_closing.id) if @after_close
     @changes = changes.limit(params[:print] ? nil : 500).to_a
     if params[:print]
       @title = "変更の記録 #{@period&.label}"

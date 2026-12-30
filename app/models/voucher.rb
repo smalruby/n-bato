@@ -53,13 +53,14 @@ class Voucher < ApplicationRecord
 
   # 人が自分で仕訳を入れて記帳する(AI が使えないとき・AI の提案を使わないとき)。
   # 人が作った提案をその場で承認したことにするので、証憑とのつながり・取消のあとの出し直しは AI の提案と同じになる
-  def book_manually!(by:, **entry)
+  def book_manually!(by:, reason: nil, **entry)
     raise ArgumentError, "この証憑はもう記帳してあります" if booked?
 
-    transaction do
+    # 途中で断ったとき(締めた年度の理由が無いなど)に、前の提案の取り下げだけが残らないように、丸ごと取り消す
+    transaction(requires_new: true) do
       open_proposals.each { JournalProposal::Withdrawal.withdraw!(it) }
       proposal = JournalProposal.propose!(voucher: self, model: JournalProposal::MANUAL, confidence: "high", rationale: "人が入力した", **entry)
-      JournalProposal::Approval.approve!(proposal, by:, entry:) # 人が選んだ科目・部門は、支払い方の決まりより優先する
+      JournalProposal::Approval.approve!(proposal, by:, entry:, reason:) # 人が選んだ科目・部門は、支払い方の決まりより優先する
     end
   end
 

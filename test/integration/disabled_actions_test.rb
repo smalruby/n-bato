@@ -71,7 +71,7 @@ class DisabledActionsTest < ActionDispatch::IntegrationTest
   end
 
   test "年度: 次の年度を締めてあれば、締めを解くは灰色" do
-    FiscalPeriod.where(year: ..(FiscalYear.current.year)).update_all(closed_on: Date.current)
+    mark_closed(..FiscalYear.current.year)
     get fiscal_year_path(FiscalYear.current.year - 1)
     tip = assert_disabled_action("締めを解く")
     assert_match "この年度の締めは解けません", tip.text

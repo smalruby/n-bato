@@ -6,7 +6,7 @@ class PeopleRecordsTest < ActionDispatch::IntegrationTest
     sign_in
     ensure_organization
     FiscalPeriod.ensure!
-    FiscalPeriod.for(2023).close!
+    FiscalPeriod::Closing.close!(FiscalPeriod.for(2023))
     @person = Person.create!(name: "会員A")
   end
 

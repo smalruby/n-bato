@@ -15,7 +15,7 @@ class TodosTest < ActionDispatch::IntegrationTest
   setup do
     sign_in
     [2023, 2024, 2025, 2026].each { FiscalPeriod.find_or_create_by!(year: it) }
-    FiscalPeriod.find_by(year: 2023).update!(closed_at: Time.current) if FiscalPeriod.column_names.include?("closed_at")
+    mark_closed(2023)
   end
 
   # 下の住所と電話番号は、公的機関が公開している窓口の連絡先(個人の情報ではない)。
