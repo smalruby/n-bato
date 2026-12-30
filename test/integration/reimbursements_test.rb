@@ -133,6 +133,24 @@ class ReimbursementsTest < ActionDispatch::IntegrationTest
     assert_match "立替の返金でできた仕訳", response.body
   end
 
+  test "引き出しの金額は千円単位。先に返して現金がマイナスになっても、あとから記帳できる" do
+    cash = Ledger::Book.new.balance_as_of(account(100), Date.current)
+    entry = booked(amount: cash + 1_234)
+    get reimbursements_path
+    assert_select ".nb-flash--alert input[name=amount][value='2000']", 1
+    assert_select "input[name=amount]", 1
+    post reimbursements_path, params: {person_id: @payer.id, entry_ids: [entry.id], reimbursed_on: "2025-09-20", payment_method: "cash"}
+
+    get reimbursements_path
+    assert_select ".nb-flash--alert", text: /帳簿の現金が -1,234 円です/
+    assert_select ".nb-flash--alert input[name=amount][value='2000']", 1
+    post cash_withdrawals_path, params: {withdrawn_on: "2025-09-20", amount: "2000"}
+
+    get reimbursements_path
+    assert_select ".nb-flash--alert", 0
+    assert_select "details input[name=amount]:not([value])", 1
+  end
+
   test "支払い方を決めずに記帳した証憑も、あとから立替の人を入れると返金の一覧に出る" do
     v = Voucher.create!(kind: "receipt", description: "先に記帳した用紙")
     entry = v.book_manually!(by: users(:one), entry_date: Date.new(2025, 9, 9), amount: 700, debit_account_id: account(658).id, credit_account_id: account(305).id, summary: "用紙").journal_entry
