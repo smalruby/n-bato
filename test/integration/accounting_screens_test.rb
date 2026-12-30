@@ -104,6 +104,35 @@ class AccountingScreensTest < ActionDispatch::IntegrationTest
     assert_equal ["二重に入れていた", "締めた年度(2024年度)の仕訳を消した"], [op.reason, op.label]
   end
 
+  test "締めた年度の仕訳は、詳しい画面から理由を書いて消せる。入力と編集の画面でも理由が要る" do
+    e = entry
+    get journal_entry_path(e)
+    assert_confirm_twice journal_entry_path(e), "もう一度押すと、この仕訳を削除します"
+    assert_select "input[name=reason]", 0
+    get edit_journal_entry_path(e)
+    assert_select "input[name=reason]:not([required])", 1
+
+    mark_closed(..2024)
+    get journal_entry_path(e)
+    assert_confirm_twice journal_entry_path(e), "もう一度押すと、この仕訳を削除します"
+    assert_select "form[action='#{journal_entry_path(e)}'] input[name=reason][required]", 1
+
+    get edit_journal_entry_path(e)
+    assert_select "input[name=reason][required]", 1
+    patch journal_entry_path(e), params: {journal_entry: {summary: "ノート"}}
+    assert_response :unprocessable_content
+    assert_select ".nb-flash--alert", text: /直す理由を書いてください/
+    assert_not_equal "ノート", e.reload.summary
+    patch journal_entry_path(e), params: {journal_entry: {summary: "ノート"}, reason: "摘要の誤り"}
+    assert_equal ["ノート", "摘要の誤り"], [e.reload.summary, AuditOperation.order(:id).last.reason]
+
+    attrs = {entry_date: "2024-06-02", amount: "500", debit_account_id: @supplies.id, credit_account_id: @cash.id, summary: "架空の摘要"}
+    assert_no_difference("JournalEntry.count") { post journal_entries_path, params: {journal_entry: attrs} }
+    assert_response :unprocessable_content
+    assert_select "input[value='架空の摘要']"
+    assert_difference("JournalEntry.count") { post journal_entries_path, params: {journal_entry: attrs, reason: "記帳の漏れ"} }
+  end
+
   test "科目の変更を元に戻すと科目の画面へ。そのあと別の画面で変わっていたら知らせる" do
     patch account_path(@supplies, format: :json), params: {account: {group_name: "備品"}, undo_scope: "accounts"}
     post undo_path(format: :json), params: {scope: "accounts"}
