@@ -1,0 +1,20 @@
+<%# 合計残高試算表の表。画面と PDF で同じ中身を出す。link: 科目から元帳へ飛べるようにする %>
+<table class="<%= table_class %>">
+  <thead><tr><th>科目</th><th>前残</th><th>借方</th><th>貸方</th><th>残高</th></tr></thead>
+  <tbody>
+    <% trial.sections.each do |s| %>
+      <% s.rows.each do |r| %>
+        <tr>
+          <td><%= link ? link_to(r.account.to_s, fiscal_year_ledger_path(trial.statement.year, r.account.code), class: "underline") : r.account.to_s %></td>
+          <% [r.opening, r.debit, r.credit, r.closing].each do |v| %><td class="<%= number_class %>"><%= yen(v) %></td><% end %>
+        </tr>
+      <% end %>
+      <tr class="strong">
+        <td><b><%= s.label %> 計</b></td>
+        <% [s.opening, s.debit, s.credit, s.closing].each do |v| %><td class="<%= number_class %>"><b><%= yen(v) %></b></td><% end %>
+      </tr>
+    <% end %>
+    <tr class="strong"><td><b>借方・貸方の合計</b></td><td></td><td class="<%= number_class %>"><b><%= yen(trial.debit_total) %></b></td><td class="<%= number_class %>"><b><%= yen(trial.credit_total) %></b></td><td></td></tr>
+    <tr class="strong"><td><b>正味財産(資産 − 負債)</b></td><td class="<%= number_class %>"><b><%= yen(trial.opening_net_assets) %></b></td><td></td><td></td><td class="<%= number_class %>"><b><%= yen(trial.closing_net_assets) %></b></td></tr>
+  </tbody>
+</table>

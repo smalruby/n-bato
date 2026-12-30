@@ -1,0 +1,62 @@
+<% year = @fiscal_year.year %>
+<% content_for :title, "合計残高試算表" %>
+<% crumbs [ "会計(年度)", fiscal_years_path ], [ @fiscal_year.label, fiscal_year_path(year) ], "合計残高試算表" %>
+<div class="nb-voucher-head">
+  <h1 class="page-title">合計残高試算表(<%= @fiscal_year.label %> <%= @month ? "#{@month}月" : "年度のまとめ" %>)</h1>
+  <span class="nb-spacer"></span>
+  <%= new_tab_link_to "PDF", fiscal_year_trial_balance_path(year, month: @month, format: :pdf), class: "nb-btn" %>
+</div>
+<div class="nb-doc">
+  <nav class="flex flex-wrap gap-1" aria-label="期間">
+    <% [[nil, "年度のまとめ"], *Ledger::TrialBalance::MONTHS.map { [it, "#{it}月"] }].each do |m, label| %>
+      <%= link_to label, fiscal_year_trial_balance_path(year, month: m), class: "nb-btn #{"nb-btn--primary" if m == @month}", "aria-current": ("page" if m == @month) %>
+    <% end %>
+  </nav>
+
+  <% if @comparison %>
+    <section class="nb-voucher-card" aria-labelledby="compared">
+      <h2 class="section-title" style="margin:0" id="compared">会計王との突き合わせ</h2>
+      <% if @comparison.read_count.zero? %>
+        <p class="nb-flash nb-flash--alert" role="alert">科目を 1 つも読めませんでした。1 行に 1 科目で、はじめに科目のコードか名前、最後に残高が来るように貼ってください。</p>
+      <% elsif (n = @comparison.differences.size).positive? %>
+        <p class="nb-flash nb-flash--alert" role="alert"><b><%= n %> 科目の残高が違います。</b>会計王の <%= @comparison.read_count %> 科目を読みました。貼ったものに無い科目は、会計王の残高を 0 として比べています。</p>
+      <% else %>
+        <p class="nb-flash" role="status"><b>残高はすべて同じです。</b>会計王の <%= @comparison.read_count %> 科目を読みました。</p>
+      <% end %>
+      <% if @comparison.read_count.positive? %>
+        <div class="nb-sheet-wrap">
+          <table class="nb-sheet">
+            <thead><tr><th>科目</th><th>Nばとの残高</th><th>会計王の残高</th><th>差</th></tr></thead>
+            <tbody>
+              <% @comparison.rows.each do |r| %>
+                <tr><td><%= link_to r.account.to_s, fiscal_year_ledger_path(year, r.account.code), class: "underline" %></td>
+                  <td class="nb-num"><%= yen(r.ours) %></td><td class="nb-num"><%= yen(r.theirs) %></td>
+                  <td class="nb-num <%= "is-error" unless r.difference.zero? %>"><%= r.difference.zero? ? "同じ" : yen(r.difference) %></td></tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+      <% if @comparison.unread.any? %>
+        <details><summary>読まなかった行 <%= @comparison.unread.size %> 行(見出し・合計や、科目が見つからない行)</summary>
+          <ul class="nb-doc-files"><% @comparison.unread.each do |line| %><li><%= line %></li><% end %></ul></details>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if @trial.rows.any? %>
+    <div class="nb-sheet-wrap"><%= render "table", trial: @trial, table_class: "nb-sheet", number_class: "nb-num", link: true %></div>
+    <p class="nb-voucher-note">前残は、<%= @month ? "#{@month}月のはじめ" : "年度のはじめ" %>の残高です。科目を押すと、その科目の元帳を開きます。</p>
+  <% else %>
+    <p class="nb-voucher-note">この期間の動きと残高はありません。</p>
+  <% end %>
+
+  <%= tag.details(open: @comparison.present?) do %>
+    <summary>会計王の試算表と突き合わせる</summary>
+    <%= form_with url: fiscal_year_trial_balance_comparison_path(year, month: @month), class: "nb-voucher-form", data: { turbo: false } do %>
+      <p class="nb-voucher-note">会計王で同じ期間(<%= l @trial.starts_on %>〜<%= l @trial.ends_on %>)の試算表を出し、表計算ソフトなどからコピーして貼ってください。1 行に 1 科目で、はじめに科目のコードか名前、最後に残高が来るようにします。貼ったものは保存しません。</p>
+      <div><%= label_tag :pasted, "会計王の試算表" %><%= text_area_tag :pasted, @pasted, rows: 8, required: true, placeholder: "100\t現金\t12,000" %></div>
+      <div><button class="nb-btn nb-btn--primary">比べる</button></div>
+    <% end %>
+  <% end %>
+</div>
