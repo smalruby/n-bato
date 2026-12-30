@@ -57,8 +57,7 @@ class JournalEntryCancellationTest < ActiveSupport::TestCase
   end
 
   test "締めた年度の仕訳を取り消すと、締めた年度を直したことが残る" do
-    period = FiscalPeriod.for(@entry.fiscal_year)
-    period.update_columns(closed_on: Date.current)
+    mark_closed(@entry.fiscal_year)
     cancel(reason: "締めた年度の誤り")
     assert @entry.reload.cancelled?
     assert_equal "締めた年度の誤り", AuditOperation.order(:id).last.reason

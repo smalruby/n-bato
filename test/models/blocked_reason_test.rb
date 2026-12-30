@@ -107,18 +107,17 @@ class BlockedReasonTest < ActiveSupport::TestCase
     [2024, 2025].each { Account.create!(fiscal_year: it, code: 100, name: "現金") }
     FiscalPeriod.ensure!
     p24, p25 = FiscalPeriod.for(2024), FiscalPeriod.for(2025)
-    FiscalPeriod.where(year: ..2023).update_all(closed_on: Date.current)
+    mark_closed(..2023)
     assert p25.provisional?
     blocked = p25.siwake_export_blocked_reason
     assert_equal ["まだ書き出せません", "#{p24.label}をまだ締めていません"], [blocked.title, blocked.what]
     assert_nil p24.siwake_export_blocked_reason
     assert_nil p24.reopen_blocked_reason
 
-    p24.update!(closed_on: Date.current)
-    p25.update!(closed_on: Date.current)
+    mark_closed(2024, 2025)
     blocked = p24.reload.reopen_blocked_reason
     assert_equal ["この年度の締めは解けません", "#{p25.label}が締めてあります"], [blocked.title, blocked.what]
-    error = assert_raises(ArgumentError) { p24.reopen!(reason: "架空の理由") }
+    error = assert_raises(ArgumentError) { FiscalPeriod::Reopening.reopen!(p24, reason: "架空の理由", by: nil) }
     assert_equal blocked.message, error.message
     assert_nil p25.reload.reopen_blocked_reason
   end
@@ -145,7 +144,7 @@ class BlockedReasonTest < ActiveSupport::TestCase
     AnnualReport::Milestone.record!(report, "submitted", on: Date.new(2026, 6, 1))
     blocked = ProcedureRun.find(run.id).step("close_year").complete_blocked_reason
     assert_equal ["まだ締められません", "#{FiscalPeriod.for(2024).label}をまだ締めていません"], [blocked.title, blocked.what]
-    FiscalPeriod.where(year: ..2024).update_all(closed_on: Date.current)
+    mark_closed(..2024)
     assert_nil ProcedureRun.find(run.id).step("close_year").complete_blocked_reason
   end
 

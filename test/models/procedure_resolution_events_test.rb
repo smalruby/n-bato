@@ -175,7 +175,8 @@ class ProcedureResolutionEventsTest < ActiveSupport::TestCase
 
   test "締めた年度を直すと、決まりで「出し直しが要る」を付ける。印は別の操作(範囲 annual_reports_auto)で、直したのを元に戻しても残る" do
     AnnualReport::Milestone.record!(@report, "submitted", on: Date.new(2026, 6, 1))
-    FiscalPeriod.create!(year: 2025, closed_on: Date.new(2026, 6, 2))
+    FiscalPeriod.create!(year: 2025)
+    mark_closed(2025, on: Date.new(2026, 6, 2))
     Audit.operation(user: @user, scope: "journal_entries", label: "締めた年度を直した") do
       @report.update!(achievements: "直した")
       FiscalPeriod.changed_after_close!(2025)
@@ -197,7 +198,8 @@ class ProcedureResolutionEventsTest < ActiveSupport::TestCase
 
   test "別の範囲の、締めた年度を直した操作を元に戻しても、出し直しの印は外れない" do
     AnnualReport::Milestone.record!(@report, "submitted", on: Date.new(2026, 6, 1))
-    FiscalPeriod.create!(year: 2025, closed_on: Date.new(2026, 6, 2))
+    FiscalPeriod.create!(year: 2025)
+    mark_closed(2025, on: Date.new(2026, 6, 2))
     op("journal_entries") {
       Person.create!(name: "架空A")
       FiscalPeriod.changed_after_close!(2025)

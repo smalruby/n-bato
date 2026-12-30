@@ -21,6 +21,7 @@
   </div>
   <div><%= f.label :summary, "摘要" %><%= f.text_field :summary %></div>
   <div><%= f.label :sub_summary, "補助摘要" %><%= f.text_field :sub_summary %></div>
+  <%= render "shared/closed_year_reason", id: "reason", required: false, year: year %>
   <div class="nb-voucher-actions">
     <button class="nb-btn nb-btn--primary">記帳する</button>
     <%= link_to "戻る", voucher_path(@voucher), class: "nb-btn" %>

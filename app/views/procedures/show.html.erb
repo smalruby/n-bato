@@ -5,7 +5,7 @@
   <div><h2>前回<%= "(#{@previous.period_label})" if @previous %></h2>
     <% if @previous && (prev = @previous.step(@step.key)) && prev.persisted? %>
       <div class="nb-fields">
-        <span class="nb-field-label">この手順</span><span class="nb-field-value" style="padding-left:6px"><%= prev.status_label %><%= " #{prev.completed_on.strftime('%Y/%m/%d')}" if prev.completed_on %></span>
+        <span class="nb-field-label">この手順</span><span class="nb-field-value" style="padding-left:6px"><%= prev.status_label %><%= " #{prev.done_on.strftime('%Y/%m/%d')}" if prev.done_on %></span>
         <% if prev.note.present? %><span class="nb-field-label">メモ</span><span class="nb-field-value" style="padding-left:6px;white-space:pre-wrap"><%= prev.note %></span><% end %>
       </div>
     <% else %>
@@ -51,6 +51,10 @@
         <% defn.guide.each do |p| %><p><%= p %></p><% end %>
         <% if defn.law.any? %><dl><% defn.law.each do |label, text| %><dt><%= label %></dt><dd><%= link_articles(text, year: @run.period) %></dd><% end %></dl><% end %>
       </div>
+      <% if @step.needs_reclosing? %>
+        <% reopening = @step.period_to_close.last_reopening %>
+        <p class="nb-flash nb-flash--alert" role="note"><b><%= l reopening.reopened_at.to_date %> に、この年度の締めを解きました(理由: <%= reopening.reason %>)。</b>直し終わったら、もう一度締めてください。</p>
+      <% end %>
       <% if defn.effect == "close_year" && (open_todos = Todo.unfinished.where(fiscal_year: @run.period.to_i).includes(:incoming_request)).any? %>
         <div class="nb-flash nb-flash--alert" role="note">
           <b><%= @run.period %>年度が対象の、済んでいないやることが <%= open_todos.size %> 件あります。</b>締める前に確かめてください。

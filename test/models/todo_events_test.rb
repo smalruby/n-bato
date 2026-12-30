@@ -278,7 +278,7 @@ class TodoEventsTest < ActiveSupport::TestCase
     period = FiscalPeriod.find_or_create_by!(year: 2024)
     assert_not period.closed?
     assert_not @todo.auto_done_reason
-    period.update_columns(closed_on: Date.new(2026, 11, 24))
+    mark_closed(2024, on: Date.new(2026, 11, 24))
     assert_equal "2024年度を締めた記録で済みにした", @todo.auto_done_reason
     Todo.refresh_auto!
     assert_equal ["done", "auto"], [@todo.reload.status, @todo.done_by]

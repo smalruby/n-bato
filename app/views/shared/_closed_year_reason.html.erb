@@ -1,0 +1,7 @@
+<%# 日付が締めた年度のときだけ書く理由(docs/adr/0043)。what は「記帳する」「直す」など %>
+<% what ||= "記帳する" %>
+<div class="<%= local_assigns[:wrapper] %>">
+  <label for="<%= id %>">締めた年度<%= (what == "直す") ? "を直す" : "に#{what}" %>理由</label>
+  <input type="text" name="reason" id="<%= id %>" value="<%= params[:reason] %>" <%= "required" if required %>>
+  <p class="nb-voucher-note"><%= required ? "#{FiscalPeriod.for(year).label}は締めた年度です。理由は変更の記録に残ります。" : "日付が締めた年度のときだけ書きます。" %></p>
+</div>

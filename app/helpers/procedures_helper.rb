@@ -5,8 +5,10 @@ module ProceduresHelper
 
   # 手順の一覧の下の行(状態の補足)
   def step_meta(step)
+    return "締め直しが要る" if step.needs_reclosing?
+
     case step.status
-    when "done" then step.completed_on ? "済み #{step.completed_on.strftime("%Y/%m/%d")}" : "済み(記録から)"
+    when "done" then step.done_on ? "済み #{step.done_on.strftime("%Y/%m/%d")}" : "済み(記録から)"
     when "skipped" then step.note.presence&.truncate(16) || "対象外"
     when "overdue" then "期限 #{step.run.due_on.strftime("%Y/%m/%d")}"
     when "waiting" then "返事 #{step.wait_items.count { step.checked?(it) }}/#{step.wait_items.size}"
@@ -16,6 +18,8 @@ module ProceduresHelper
   end
 
   def step_tag_class(step)
+    return "nb-tag--soon" if step.needs_reclosing?
+
     {"done" => "nb-tag--done", "waiting" => "nb-tag--soon", "overdue" => "nb-tag--overdue"}.fetch(step.status, "nb-tag--plain")
   end
 

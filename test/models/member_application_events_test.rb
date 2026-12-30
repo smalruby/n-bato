@@ -33,7 +33,8 @@ class MemberApplicationEventsTest < ActiveSupport::TestCase
   end
 
   test "締めた年度には認められない" do
-    FiscalPeriod.create!(year: 2025, closed_on: Date.current)
+    FiscalPeriod.create!(year: 2025)
+    mark_closed(2025)
     assert_raises(ArgumentError) { MemberApplication::Approval.approve!(@a, fiscal_year: 2025, joined_on: Date.current, by: @user) }
   end
 

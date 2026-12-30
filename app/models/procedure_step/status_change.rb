@@ -34,11 +34,13 @@ class ProcedureStep::StatusChange < ApplicationRecord
         elsif (saved = ProcedureStep.find_by(procedure_run_id: step.procedure_run_id, key: step.key))
           step = saved
         end
-        next nil if step[:status] == status
+        # 締めを解いた年度の締め直しは、済みのままの手順をもう一度済みにする(docs/adr/0043)
+        reclosing = status == "done" && step.needs_reclosing?
+        next nil if step[:status] == status && !reclosing
 
         # final の手順を済みにしたのは元に戻せない操作(提出した日など)。そのあとは対象外にも取り消しにもしない
-        if step[:status] == "done" && step.definition.final?
-          raise ArgumentError, (status == "open") ? step.reopen_blocked_reason.message : "この手順は済みにしたので、もう変えられません"
+        if step[:status] == "done" && step.definition.final? && !reclosing
+          raise ArgumentError, (status == "open" && step.reopen_blocked_reason) ? step.reopen_blocked_reason.message : "この手順は済みにしたので、もう変えられません"
         end
         # 対象外にできるのは、定義(config/procedures)で optional の手順だけ(画面にもその手順だけボタンを出す)
         raise ArgumentError, "この手順は対象外にできません" if status == "skipped" && !step.definition.optional?
@@ -73,8 +75,8 @@ class ProcedureStep::StatusChange < ApplicationRecord
     when "bs_published" then AnnualReport::Milestone.record!(report, "bs_published", on:, by:)
     when "resubmitted" then AnnualReport::Milestone.record!(report, "resubmitted", on:, by:)
     when "close_year"
-      period = FiscalPeriod.for(step.run.period)
-      period.close!(by:, on:) unless period.closed? # もう締めてある年度(取り込んだ記録など)は、済みの記録だけ
+      period = step.period_to_close
+      FiscalPeriod::Closing.close!(period, by:, on:) unless period.closed? # もう締めてある年度(取り込んだ記録など)は、済みの記録だけ
     end
   end
 

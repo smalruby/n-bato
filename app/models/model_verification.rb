@@ -6,7 +6,7 @@ module ModelVerification
   # 食い違いの一覧(文字列)。空なら一致。
   def mismatches
     voucher_mismatches + member_application_mismatches + self_report_mismatches + registration_filing_mismatches + registration_mismatches + person_history_mismatches +
-      todo_mismatches + incoming_request_mismatches + procedure_step_mismatches + annual_report_mismatches + consent_mismatches
+      todo_mismatches + incoming_request_mismatches + procedure_step_mismatches + annual_report_mismatches + consent_mismatches + fiscal_period_mismatches
   end
 
   # 手続きの手順: 保存する状態と済んだ日が、最後の状態の変化と同じか(docs/adr/0038)
@@ -31,6 +31,13 @@ module ModelVerification
   def consent_mismatches
     Consent.active.group(:resolution_id, :person_id).having("COUNT(*) > 1").count.map do |(resolution_id, person_id), n|
       "決議 ##{resolution_id}: 人 ##{person_id} の取り消していない同意が #{n} つある"
+    end
+  end
+
+  # 年度の締め: 解いていない締めは、1 つの年度に 1 つ(docs/adr/0043)
+  def fiscal_period_mismatches
+    FiscalPeriod::Closing.active.joins(:fiscal_period).group("fiscal_periods.year").having("COUNT(*) > 1").count.map do |year, n|
+      "#{year}年度: 解いていない締めが #{n} つある"
     end
   end
 
