@@ -41,6 +41,10 @@ Rails.application.routes.draw do
   resources :fiscal_years, only: %i[index show], param: :year do
     resources :statements, only: :show, param: :kind
     resources :ledgers, only: %i[index show], param: :account_code
+    # 合計残高試算表と、会計王の試算表との突き合わせ(比べるだけで、保存しない)
+    resource :trial_balance, only: :show do
+      resource :comparison, only: :create, module: :trial_balances
+    end
     get "siwake", to: "journal_entries#export", as: :siwake_export
   end
   resources :journal_entries do
