@@ -1,0 +1,12 @@
+<% path = ->(month, format = nil) { fiscal_year_journal_book_path(@fiscal_year.year, month:, format:) } %>
+<%= render "account_books/head", title: @title, period: @period, path: %>
+<div class="nb-doc">
+  <%= render "account_books/periods", period: @period, path: %>
+  <% if @journal.entries.any? %>
+    <div class="nb-sheet-wrap"><%= render "table", journal: @journal, table_class: "nb-sheet", number_class: "nb-num", link: true %></div>
+    <p class="nb-voucher-note">伝票の番号を押すと、その仕訳を開きます。</p>
+  <% else %>
+    <p class="nb-voucher-note">この期間の仕訳はありません。</p>
+  <% end %>
+  <%= render "cancelled", journal: @journal, css: "nb-voucher-note" %>
+</div>

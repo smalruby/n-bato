@@ -1,0 +1,3 @@
+<% if (slips = journal.cancelled_slips).any? %>
+  <p class="<%= css %>">取り消した仕訳 <%= slips.size %> 件（伝票 <%= slips.join("、") %>）は、この帳簿に入れていません。</p>
+<% end %>

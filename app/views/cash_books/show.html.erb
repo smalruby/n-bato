@@ -1,0 +1,7 @@
+<% path = ->(month, format = nil) { fiscal_year_cash_book_path(@fiscal_year.year, @cash_book.account.code, month:, format:) } %>
+<%= render "account_books/head", title: "#{@title} #{@cash_book.account.display_name}", period: @period, path: %>
+<div class="nb-doc">
+  <%= render "account_books/periods", period: @period, path: %>
+  <div class="nb-sheet-wrap"><%= render "table", book: @cash_book, table_class: "nb-sheet", number_class: "nb-num", link: true %></div>
+  <p class="nb-voucher-note">伝票の番号を押すと、その仕訳を開きます。</p>
+</div>

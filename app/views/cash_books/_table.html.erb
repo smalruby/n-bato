@@ -1,0 +1,26 @@
+<%# 出納帳の表。画面と PDF で同じ中身を出す。link: 伝票の番号から仕訳(と証憑)へ飛べるようにする %>
+<% from, to = book.period.month ? %w[前月繰越 次月繰越] : %w[前期繰越 次期繰越] %>
+<table class="<%= table_class %>">
+  <thead><tr><th>日付</th><th>伝票</th><th>相手科目</th><th>摘要</th><th>収入</th><th>支出</th><th>残高</th></tr></thead>
+  <tbody>
+    <tr><td></td><td></td><td></td><td><%= from %></td><td></td><td></td><td class="<%= number_class %>"><%= yen(book.opening) %></td></tr>
+    <% book.months.each do |m| %>
+      <% m.rows.each do |r| %>
+        <% e = r[:entry] %>
+        <tr>
+          <td class="d"><%= e.entry_date.strftime("%m/%d") %></td>
+          <td class="<%= number_class %>"><%= link ? link_to(e.slip_number, journal_entry_path(e), class: "underline") : e.slip_number %></td>
+          <td><%= r[:counter].display_name %></td>
+          <td><%= e.summary %><%= "（#{e.sub_summary}）" if e.sub_summary.present? %></td>
+          <td class="<%= number_class %>"><%= yen(r[:debit]) unless r[:debit].zero? %></td>
+          <td class="<%= number_class %>"><%= yen(r[:credit]) unless r[:credit].zero? %></td>
+          <td class="<%= number_class %>"><%= yen(r[:balance]) %></td>
+        </tr>
+      <% end %>
+      <% unless book.period.month %>
+        <tr class="strong"><td></td><td></td><td></td><td><b><%= m.number %>月 計</b></td><% [m.income, m.expense, m.closing].each do |v| %><td class="<%= number_class %>"><b><%= yen(v) %></b></td><% end %></tr>
+      <% end %>
+    <% end %>
+    <tr class="strong"><td></td><td></td><td></td><td><b><%= to %></b></td><% [book.income, book.expense, book.closing].each do |v| %><td class="<%= number_class %>"><b><%= yen(v) %></b></td><% end %></tr>
+  </tbody>
+</table>

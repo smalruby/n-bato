@@ -1,9 +1,2 @@
-<h1><%= @fiscal_year.wareki_label %>　<%= @title %></h1>
-<p class="period"><%= wareki_date(@trial.starts_on) %>から<%= wareki_date(@trial.ends_on) %>まで</p>
-<p class="org"><%= @organization&.name %><br>（単位：円）</p>
-<style>
-  table.trial { width: 100%; font-size: 9pt; }
-  table.trial td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  table.trial tr { page-break-inside: avoid; }
-</style>
-<% if @trial.rows.any? %><%= render "trial_balances/table", trial: @trial, table_class: "trial", number_class: "n", link: false %><% else %><p>この期間の動きと残高はありません。</p><% end %>
+<%= render "account_books/print_head", fiscal_year: @fiscal_year, title: @title, starts_on: @period.starts_on, ends_on: @period.ends_on %>
+<% if @trial.rows.any? %><%= render "trial_balances/table", trial: @trial, table_class: "book", number_class: "n", link: false %><% else %><p>この期間の動きと残高はありません。</p><% end %>

@@ -12,25 +12,15 @@ module Ledger
       def closing = rows.sum(&:closing)
     end
 
-    MONTHS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3].freeze
-
-    attr_reader :statement, :month
+    attr_reader :statement, :period
 
     # month: 4〜3。省くと年度のまとめ
     def initialize(statement, month: nil)
-      raise ArgumentError, "月が分かりません" unless month.nil? || month.in?(MONTHS)
-
       @statement = statement
-      @month = month
+      @period = Period.new(fiscal_year: statement.fiscal_year, month:)
     end
 
-    def starts_on = if month
-                      Date.new((month >= 4) ? statement.year : statement.year + 1, month, 1)
-                    else
-                      statement.fiscal_year.starts_on
-                    end
-
-    def ends_on = month ? starts_on.end_of_month : statement.fiscal_year.ends_on
+    delegate :month, :starts_on, :ends_on, to: :period
 
     # 動きか残高のある科目を、コードの順に並べる
     def rows

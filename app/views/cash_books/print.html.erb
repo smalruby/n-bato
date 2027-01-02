@@ -1,0 +1,3 @@
+<%= render "account_books/print_head", fiscal_year: @fiscal_year, title: @title, starts_on: @period.starts_on, ends_on: @period.ends_on %>
+<h2><%= @cash_book.account.code %>　<%= @cash_book.account.display_name %></h2>
+<%= render "cash_books/table", book: @cash_book, table_class: "book", number_class: "n", link: false %>

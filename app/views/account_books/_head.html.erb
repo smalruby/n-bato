@@ -1,0 +1,8 @@
+<%# 帳簿の画面の頭(題・PDF・期間の切り替え)。path: 月と形式を受けて行き先を返す %>
+<% content_for :title, title %>
+<% crumbs [ "会計(年度)", fiscal_years_path ], [ period.fiscal_year.label, fiscal_year_path(period.fiscal_year.year) ], title %>
+<div class="nb-voucher-head">
+  <h1 class="page-title"><%= title %>(<%= period.fiscal_year.label %> <%= period.label %>)</h1>
+  <span class="nb-spacer"></span>
+  <%= new_tab_link_to "PDF", path.call(period.month, :pdf), class: "nb-btn" %>
+</div>

@@ -1,17 +1,8 @@
 <% year = @fiscal_year.year %>
-<% content_for :title, "合計残高試算表" %>
-<% crumbs [ "会計(年度)", fiscal_years_path ], [ @fiscal_year.label, fiscal_year_path(year) ], "合計残高試算表" %>
-<div class="nb-voucher-head">
-  <h1 class="page-title">合計残高試算表(<%= @fiscal_year.label %> <%= @month ? "#{@month}月" : "年度のまとめ" %>)</h1>
-  <span class="nb-spacer"></span>
-  <%= new_tab_link_to "PDF", fiscal_year_trial_balance_path(year, month: @month, format: :pdf), class: "nb-btn" %>
-</div>
+<% path = ->(month, format = nil) { fiscal_year_trial_balance_path(year, month:, format:) } %>
+<%= render "account_books/head", title: "合計残高試算表", period: @period, path: %>
 <div class="nb-doc">
-  <nav class="flex flex-wrap gap-1" aria-label="期間">
-    <% [[nil, "年度のまとめ"], *Ledger::TrialBalance::MONTHS.map { [it, "#{it}月"] }].each do |m, label| %>
-      <%= link_to label, fiscal_year_trial_balance_path(year, month: m), class: "nb-btn #{"nb-btn--primary" if m == @month}", "aria-current": ("page" if m == @month) %>
-    <% end %>
-  </nav>
+  <%= render "account_books/periods", period: @period, path: %>
 
   <% if @comparison %>
     <section class="nb-voucher-card" aria-labelledby="compared">
@@ -46,14 +37,14 @@
 
   <% if @trial.rows.any? %>
     <div class="nb-sheet-wrap"><%= render "table", trial: @trial, table_class: "nb-sheet", number_class: "nb-num", link: true %></div>
-    <p class="nb-voucher-note">前残は、<%= @month ? "#{@month}月のはじめ" : "年度のはじめ" %>の残高です。科目を押すと、その科目の元帳を開きます。</p>
+    <p class="nb-voucher-note">前残は、<%= @period.month ? "#{@period.label}のはじめ" : "年度のはじめ" %>の残高です。科目を押すと、その科目の元帳を開きます。</p>
   <% else %>
     <p class="nb-voucher-note">この期間の動きと残高はありません。</p>
   <% end %>
 
   <%= tag.details(open: @comparison.present?) do %>
     <summary>会計王の試算表と突き合わせる</summary>
-    <%= form_with url: fiscal_year_trial_balance_comparison_path(year, month: @month), class: "nb-voucher-form", data: { turbo: false } do %>
+    <%= form_with url: fiscal_year_trial_balance_comparison_path(year, month: @period.month), class: "nb-voucher-form", data: { turbo: false } do %>
       <p class="nb-voucher-note">会計王で同じ期間(<%= l @trial.starts_on %>〜<%= l @trial.ends_on %>)の試算表を出し、表計算ソフトなどからコピーして貼ってください。1 行に 1 科目で、はじめに科目のコードか名前、最後に残高が来るようにします。貼ったものは保存しません。</p>
       <div><%= label_tag :pasted, "会計王の試算表" %><%= text_area_tag :pasted, @pasted, rows: 8, required: true, placeholder: "100\t現金\t12,000" %></div>
       <div><button class="nb-btn nb-btn--primary">比べる</button></div>
