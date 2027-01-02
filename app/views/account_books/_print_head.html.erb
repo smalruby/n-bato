@@ -1,0 +1,13 @@
+<%# 帳簿の PDF の頭(題・期間・法人)と、帳簿に共通の印刷の決まり。何ページにもなるので、見出しの行を繰り返し、ページ番号を付ける %>
+<h1><%= fiscal_year.wareki_label %>　<%= title %></h1>
+<p class="period"><%= wareki_date(starts_on) %>から<%= wareki_date(ends_on) %>まで</p>
+<p class="org"><%= @organization&.name %><br>（単位：円）</p>
+<style>
+  @page { @bottom-center { content: counter(page) " / " counter(pages); font-size: 9pt; } }
+  table.book { width: 100%; font-size: 9pt; }
+  table.book thead { display: table-header-group; }
+  table.book td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  table.book td.d { white-space: nowrap; }
+  table.book tr { break-inside: avoid; }
+  h2 { break-after: avoid; }
+</style>

@@ -77,6 +77,11 @@ class Account < ApplicationRecord
   def current_asset? = category == "asset" && nature_code < 11200
   def current_liability? = category == "liability" && nature_code < 12200
 
+  # 出納帳を作る科目か。会計王の小区分(現金・預金)か、科目の名前で決める(コードは法人が変えられるため)
+  def cash_or_deposit? = category == "asset" && [group_name, display_name].any? { it.to_s.match?(/現金|預金|貯金/) }
+  # 名前に「現金」が入る科目は現金出納帳、ほか(銀行の名前だけの科目も)は預金出納帳
+  def cash_book_title = display_name.include?("現金") ? "現金出納帳" : "預金出納帳"
+
   # 会計王の科目名は桁合わせの空白を含む("現      金")。表示用には取り除く。
   def self.display_name_for(name) = name.to_s.gsub(/[[:space:]]/, "")
 

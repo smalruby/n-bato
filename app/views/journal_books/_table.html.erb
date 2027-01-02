@@ -1,0 +1,23 @@
+<%# 仕訳帳の表。画面と PDF で同じ中身を出す。link: 伝票の番号から仕訳(と証憑)へ飛べるようにする %>
+<table class="<%= table_class %>">
+  <thead><tr><th>日付</th><th>伝票</th><th>借方科目</th><th>借方金額</th><th>貸方科目</th><th>貸方金額</th><th>摘要</th></tr></thead>
+  <tbody>
+    <% journal.months.each do |m| %>
+      <% m.entries.each do |e| %>
+        <tr>
+          <td class="d"><%= e.entry_date.strftime("%m/%d") %></td>
+          <td class="<%= number_class %>"><%= link ? link_to(e.slip_number, journal_entry_path(e), class: "underline") : e.slip_number %></td>
+          <td><%= e.debit_account.display_name %><%= "（#{e.debit_department.display_name}）" if e.debit_department %></td>
+          <td class="<%= number_class %>"><%= yen(e.debit_amount) %></td>
+          <td><%= e.credit_account.display_name %><%= "（#{e.credit_department.display_name}）" if e.credit_department %></td>
+          <td class="<%= number_class %>"><%= yen(e.credit_amount) %></td>
+          <td><%= e.summary %><%= "（#{e.sub_summary}）" if e.sub_summary.present? %></td>
+        </tr>
+      <% end %>
+      <tr class="strong"><td></td><td></td><td><b><%= m.number %>月 計</b></td><td class="<%= number_class %>"><b><%= yen(m.total) %></b></td><td></td><td class="<%= number_class %>"><b><%= yen(m.total) %></b></td><td><%= m.entries.size %> 件</td></tr>
+    <% end %>
+    <% unless journal.period.month %>
+      <tr class="strong"><td></td><td></td><td><b>合計</b></td><td class="<%= number_class %>"><b><%= yen(journal.total) %></b></td><td></td><td class="<%= number_class %>"><b><%= yen(journal.total) %></b></td><td><%= journal.entries.size %> 件</td></tr>
+    <% end %>
+  </tbody>
+</table>

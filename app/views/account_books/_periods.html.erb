@@ -1,0 +1,6 @@
+<%# 期間の切り替え(年度のまとめと 4月〜3月)。path: 月を受けて行き先を返す %>
+<nav class="flex flex-wrap gap-1" aria-label="期間">
+  <% [nil, *Ledger::Period::MONTHS].each do |m| %>
+    <%= link_to period.with(month: m).label, path.call(m), class: "nb-btn #{"nb-btn--primary" if m == period.month}", "aria-current": ("page" if m == period.month) %>
+  <% end %>
+</nav>

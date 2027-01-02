@@ -38,7 +38,7 @@ class Ledger::TrialBalanceTest < ActiveSupport::TestCase
     assert_equal [5200, 0, 300, 4900], row(trial(5), 100)
     assert_equal [300, 300, 0, 0], row(trial(5), 305)
     assert_nil row(trial(6), 305), "動きも残高も無い科目は出さない"
-    Ledger::TrialBalance::MONTHS.each_cons(2) do |a, b|
+    Ledger::Period::MONTHS.each_cons(2) do |a, b|
       before = trial(a).rows.to_h { [it.account.code, it.closing] }.reject { |_, v| v.zero? }
       assert_equal before, trial(b).rows.to_h { [it.account.code, it.opening] }.reject { |_, v| v.zero? }, "#{a}月 → #{b}月"
     end

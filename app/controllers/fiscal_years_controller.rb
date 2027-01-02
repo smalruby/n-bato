@@ -8,5 +8,6 @@ class FiscalYearsController < ApplicationController
     @statement = Ledger::Book.new.statement(@fiscal_year.year)
     @report = Ledger::Report.new(@statement)
     @organization = Organization.current
+    @cash_accounts = Ledger::CashBook.accounts(@statement)
   end
 end

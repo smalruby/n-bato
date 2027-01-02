@@ -45,6 +45,9 @@ Rails.application.routes.draw do
     resource :trial_balance, only: :show do
       resource :comparison, only: :create, module: :trial_balances
     end
+    # 監査で見せ、印刷して保存する帳簿(#149)
+    resource :journal_book, only: :show
+    resources :cash_books, only: :show, param: :account_code
     get "siwake", to: "journal_entries#export", as: :siwake_export
   end
   resources :journal_entries do
